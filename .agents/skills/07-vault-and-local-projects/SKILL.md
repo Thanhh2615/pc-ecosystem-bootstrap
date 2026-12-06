@@ -1,6 +1,6 @@
 ---
 name: 07-vault-and-local-projects
-description: Authenticate GitHub CLI, download encrypted PCEV1 archives from Thanhh2615/pc-ecosystem-vault, decrypt via isolated interactive TTY (zero passphrase exposure to AI), and restore SQLite DBs, custom binaries, and 7 local projects. Use as Phase 07 of PC bootstrap.
+description: Clone personal/gateway repositories, authenticate GitHub CLI, decrypt PCEV1 archives from Thanhh2615/pc-ecosystem-vault via isolated interactive TTY (zero passphrase exposure to AI), and restore SQLite DBs, custom binaries, Hermes plugins, and 7 local projects. Use as Phase 07 of PC bootstrap.
 ---
 
 # 07 — Private Vault Decryption, Account Pools & Local Projects Restore
@@ -22,13 +22,26 @@ description: Authenticate GitHub CLI, download encrypted PCEV1 archives from Tha
      ```
    - Nếu người dùng chọn chế độ **Cài trắng 100% không nạp Vault cũ**, đánh dấu `node scripts/state-tracker.mjs set 07 SKIPPED "User opted for clean login without old vault"` rồi chuyển thẳng sang Pha `08`.
 
-2. **Tải 2 gói mã hoá mới nhất từ GitHub Releases của `pc-ecosystem-vault` & Kiểm tra SHA-256:**
+2. **Clone trước toàn bộ Repo Cá nhân & AI Gateways từ [manifests/git-repositories.json](../../../manifests/git-repositories.json):**
+   *(Thực hiện TRƯỚC khi giải nén Vault để các thư mục như `claude2api`, `Zcode2Api`, `anca`, `CustGrav`, `opencode2api`, `datanoa` đã sẵn sàng nhận file `.exe` và `data/*.db` từ Vault!)*
    ```powershell
    $prof = Get-Content ".local-state/machine-profile.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+   $repoSpec = Get-Content "manifests/git-repositories.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+   foreach ($r in $repoSpec.repositories) {
+       $dest = $r.dest.Replace("{{DATA_ROOT}}", $prof.dataRoot).Replace("{{USER_HOME}}", $prof.userHome)
+       if (-not (Test-Path "$dest\.git")) {
+           New-Item -ItemType Directory -Path (Split-Path -Parent $dest) -Force | Out-Null
+           & git clone $r.url $dest
+       }
+   }
+   ```
+
+3. **Tải 2 gói mã hoá mới nhất từ `pc-ecosystem-vault` & Kiểm tra SHA-256:**
+   ```powershell
    $dlDir = ".local-state\vault-download"
    New-Item -ItemType Directory -Path $dlDir -Force | Out-Null
-
    & gh release download --repo $prof.vaultRepo --dir $dlDir --clobber
+
    $shaSpec = Get-Content "$dlDir\vault-manifest.sha256.json" -Raw -Encoding UTF8 | ConvertFrom-Json
    foreach ($entry in $shaSpec.archives) {
        $filePath = Join-Path $dlDir $entry.name
@@ -40,8 +53,7 @@ description: Authenticate GitHub CLI, download encrypted PCEV1 archives from Tha
    }
    ```
 
-3. **Cổng Tương tác #2B — Mở cửa sổ TTY cô lập để người dùng tự nhập Passphrase giải mã:**
-   Thông báo cho người dùng rằng một cửa sổ PowerShell riêng đang bật lên để họ tự nhập mật khẩu giải mã ẩn cho 2 gói `secrets-vault.tar.gz.enc` và `portable-assets.tar.gz.enc`:
+4. **Cổng Tương tác #2B — Mở cửa sổ TTY cô lập để người dùng tự nhập Passphrase giải mã:**
    ```powershell
    $unpackRoot = (Resolve-Path ".local-state").Path + "\vault-unpacked"
    New-Item -ItemType Directory -Path "$unpackRoot\secrets", "$unpackRoot\portable" -Force | Out-Null
@@ -60,27 +72,37 @@ description: Authenticate GitHub CLI, download encrypted PCEV1 archives from Tha
    if ($proc.ExitCode -ne 0) { throw "Interactive TTY decryption exited with code $($proc.ExitCode)" }
    ```
 
-4. **Phân bổ dữ liệu đã giải mã về đúng đường dẫn máy đích & Xoá ngay bản tạm plaintext:**
+5. **Phân bổ trọn vẹn dữ liệu đã giải mã (DBs, Binaries `*2api.exe`, Hermes Plugins & 7 Dự án Local) trước khi xoá `$unpackRoot`:**
    ```powershell
    try {
-       # 1. Bung Secrets & SQLite States (.cockpit_tools, .omniroute, 9router, .fcc, .zen-proxy, .multigravity, proposals)
-       if (Test-Path "$unpackRoot\secrets\home") {
-           Copy-Item "$unpackRoot\secrets\home\*" $prof.userHome -Recurse -Force
-       }
-       if (Test-Path "$unpackRoot\secrets\appdata") {
-           Copy-Item "$unpackRoot\secrets\appdata\*" $prof.roamingAppData -Recurse -Force
-       }
+       # 1. Bung Secrets & SQLite States (home/*, appdata/*, dataroot/* cho claude2api & Zcode2Api)
+       if (Test-Path "$unpackRoot\secrets\home") { Copy-Item "$unpackRoot\secrets\home\*" $prof.userHome -Recurse -Force }
+       if (Test-Path "$unpackRoot\secrets\appdata") { Copy-Item "$unpackRoot\secrets\appdata\*" $prof.roamingAppData -Recurse -Force }
+       if (Test-Path "$unpackRoot\secrets\dataroot") { Copy-Item "$unpackRoot\secrets\dataroot\*" "$($prof.dataRoot)\" -Recurse -Force }
 
-       # 2. Bung Custom Binaries & 7 Dự án Local từ portable-assets
+       # 2. Bung toàn bộ Custom Binaries (mgy, omo, 14 fcc-*.exe, fcc-update*, opencode2api.exe, claude2api.exe, zcode2api.exe)
        if (Test-Path "$unpackRoot\portable\bin") {
            New-Item -ItemType Directory -Path "$($prof.userHome)\.local\bin" -Force | Out-Null
            Copy-Item "$unpackRoot\portable\bin\*" "$($prof.userHome)\.local\bin" -Force
        }
-       if (Test-Path "$unpackRoot\portable\gateways\opencode2api.exe") {
-           New-Item -ItemType Directory -Path "$($prof.userHome)\.opencode2api" -Force | Out-Null
-           Copy-Item "$unpackRoot\portable\gateways\opencode2api.exe" "$($prof.userHome)\.opencode2api\opencode2api.exe" -Force
+       foreach ($gwMap in @(
+           @("$unpackRoot\portable\gateways\opencode2api.exe", "$($prof.userHome)\.opencode2api\opencode2api.exe"),
+           @("$unpackRoot\portable\gateways\claude2api.exe", "$($prof.dataRoot)\electron-project\claude2api\claude2api.exe"),
+           @("$unpackRoot\portable\gateways\zcode2api.exe", "$($prof.dataRoot)\electron-project\Zcode2Api\zcode2api.exe")
+       )) {
+           if (Test-Path $gwMap[0]) {
+               New-Item -ItemType Directory -Path (Split-Path -Parent $gwMap[1]) -Force | Out-Null
+               Copy-Item $gwMap[0] $gwMap[1] -Force
+           }
        }
 
+       # 3. Bung Hermes plugins & desktop-plugins (anca-cockpit, memory-wiki...)
+       if (Test-Path "$unpackRoot\portable\hermes") {
+           New-Item -ItemType Directory -Path "$($prof.dataRoot)\hermes" -Force | Out-Null
+           Copy-Item "$unpackRoot\portable\hermes\*" "$($prof.dataRoot)\hermes" -Recurse -Force
+       }
+
+       # 4. Bung 7 Dự án Local nội bộ
        $vaultSpec = Get-Content "manifests/vault-spec.json" -Raw -Encoding UTF8 | ConvertFrom-Json
        foreach ($proj in $vaultSpec.portableAssets.localProjects) {
            $srcProj = Join-Path "$unpackRoot\portable" ($proj.archiveRel -replace '/', '\')
@@ -91,7 +113,7 @@ description: Authenticate GitHub CLI, download encrypted PCEV1 archives from Tha
            }
        }
 
-       # 3. Tạo đủ các NTFS Junctions (.antigravity_cockpit, .pg0)
+       # 5. Tạo đủ các NTFS Junctions (.antigravity_cockpit, .pg0)
        New-Item -ItemType Directory -Path "$($prof.userHome)\.cockpit_tools", "$($prof.dataRoot)\Vitech\hindsight\pg0" -Force | Out-Null
        if (-not (Test-Path "$($prof.userHome)\.antigravity_cockpit")) {
            New-Item -ItemType Junction -Path "$($prof.userHome)\.antigravity_cockpit" -Target "$($prof.userHome)\.cockpit_tools" | Out-Null
@@ -104,14 +126,10 @@ description: Authenticate GitHub CLI, download encrypted PCEV1 archives from Tha
    }
    ```
 
-5. **Clone các Repo Cá nhân & AI Gateways còn lại trong [manifests/git-repositories.json](../../../manifests/git-repositories.json):**
-   Lặp qua `repositories` (như `anca`, `CustGrav`, `opencode2api`, `datanoa`, `claude2api`, `Zcode2Api`, `KiloProxy`, `trae2api-hub`, `MoonAGY`, `pi-freeflow`, `orca-autocomplete`, `g1-acq`) và `git clone` nếu thư mục đích chưa có `.git`, sau đó chép `claude2api.exe` / `zcode2api.exe` vào đúng thư mục repo vừa clone.
-
 ## Verification
 
-Kiểm tra tính toàn vẹn SQLite trên các cơ sở dữ liệu trọng yếu vừa khôi phục:
 ```powershell
-$prof = Get-Content ".local-state/machine-profile.json" -Raw | ConvertFrom-Json
+$prof = Get-Content ".local-state/machine-profile.json" -Raw -Encoding UTF8 | ConvertFrom-Json
 if (Get-Command sqlite3 -ErrorAction SilentlyContinue) {
     foreach ($db in @("$($prof.userHome)\.omniroute\storage.sqlite", "$($prof.userHome)\.cockpit_tools\antigravity_accounts.sqlite")) {
         if (Test-Path $db) {
@@ -126,5 +144,5 @@ if (Get-Command sqlite3 -ErrorAction SilentlyContinue) {
 ## Checkpoint
 
 ```powershell
-node scripts/state-tracker.mjs set 07 PASS "Decrypted Private Vault via isolated TTY, restored DBs, custom binaries, junctions, and 7 local projects"
+node scripts/state-tracker.mjs set 07 PASS "Cloned repos, decrypted Vault via TTY, and restored DBs, *2api binaries, Hermes plugins, and 7 local projects"
 ```

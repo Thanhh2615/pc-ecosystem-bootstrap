@@ -29,7 +29,10 @@ description: Install core Windows runtimes, compilers, shells, and build toolcha
            if ($LASTEXITCODE -ne 0) { $failed += $pkg.id }
        }
    }
-   if ($failed.Count -gt 0) { Write-Warning "Packages needing manual retry: $($failed -join ', ')" }
+   if ($failed.Count -gt 0) {
+       Write-Warning "Packages needing manual retry: $($failed -join ', ')"
+       node scripts/state-tracker.mjs set 02 WARN ("Retry needed: " + ($failed -join ","))
+   }
    ```
 
 2. **Làm mới biến môi trường `PATH` trực tiếp trong phiên hiện tại (Không cần đóng Terminal):**
@@ -54,6 +57,7 @@ description: Install core Windows runtimes, compilers, shells, and build toolcha
    if (Get-Command rustup -ErrorAction SilentlyContinue) {
        rustup default stable
    }
+   & npm install -g pnpm@12.18.0
    ```
 
 4. **Render cấu hình `.gitconfig` chuẩn & cấu hình `pnpm` / môi trường dữ liệu:**
@@ -62,7 +66,7 @@ description: Install core Windows runtimes, compilers, shells, and build toolcha
    node scripts/state-tracker.mjs set 01 PASS "Confirmed machine-profile.json"
    node scripts/render-templates.mjs --profile .local-state/machine-profile.json --src templates/gitconfig.tmpl --dest "$env:USERPROFILE\.gitconfig"
 
-   $prof = Get-Content ".local-state/machine-profile.json" -Raw | ConvertFrom-Json
+   $prof = Get-Content ".local-state/machine-profile.json" -Raw -Encoding UTF8 | ConvertFrom-Json
    [Environment]::SetEnvironmentVariable("PNPM_STORE_DIR", "$($prof.dataRoot)\.pnpm-store", "User")
    [Environment]::SetEnvironmentVariable("OLLAMA_MODELS", "$($prof.dataRoot)\ollama-models", "User")
    ```
@@ -71,7 +75,7 @@ description: Install core Windows runtimes, compilers, shells, and build toolcha
 
 Chạy kiểm tra phiên bản thực tế của toàn bộ runtime nền tảng:
 ```powershell
-foreach ($cmd in @("git", "pwsh", "node", "npm", "bun", "python", "uv", "go", "7z", "dotnet")) {
+foreach ($cmd in @("git", "pwsh", "node", "npm", "pnpm", "bun", "python", "uv", "go", "cargo", "7z", "dotnet")) {
     $c = Get-Command $cmd -ErrorAction SilentlyContinue
     if (-not $c) { throw "Missing required core runtime binary: $cmd" }
     Write-Host "[OK] $cmd -> $($c.Source)"

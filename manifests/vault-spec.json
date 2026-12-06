@@ -38,7 +38,9 @@
           "config.json",
           "sync_settings.json",
           "sync_from_omniroute.js",
+          "sync_from_omniroute.bat",
           "sync_to_omniroute.js",
+          "sync_to_omniroute.bat",
           "wakeup_tasks.json",
           "wakeup_tasks.rules.json",
           "codex_wakeup_tasks.rules.json"
@@ -105,6 +107,18 @@
         ]
       },
       {
+        "id": "claude2api-state",
+        "source": "{{DATA_ROOT}}\\electron-project\\claude2api",
+        "archiveRel": "dataroot/electron-project/claude2api",
+        "include": ["config.yaml", "data/app.db"]
+      },
+      {
+        "id": "zcode2api-state",
+        "source": "{{DATA_ROOT}}\\electron-project\\Zcode2Api",
+        "archiveRel": "dataroot/electron-project/Zcode2Api",
+        "include": [".env", "proxy.txt", "data/accounts.db"]
+      },
+      {
         "id": "ai-ecosystem-proposals",
         "source": "{{USER_HOME}}\\.ai-ecosystem\\proposals",
         "archiveRel": "home/.ai-ecosystem/proposals",
@@ -128,15 +142,25 @@
       { "source": "{{USER_HOME}}\\.local\\bin\\fcc-desktop.exe", "archiveRel": "bin/fcc-desktop.exe" },
       { "source": "{{USER_HOME}}\\.local\\bin\\fcc-doctor.exe", "archiveRel": "bin/fcc-doctor.exe" },
       { "source": "{{USER_HOME}}\\.local\\bin\\fcc-agy.exe", "archiveRel": "bin/fcc-agy.exe" },
+      { "source": "{{USER_HOME}}\\.local\\bin\\fcc-aider.exe", "archiveRel": "bin/fcc-aider.exe" },
       { "source": "{{USER_HOME}}\\.local\\bin\\fcc-claude.exe", "archiveRel": "bin/fcc-claude.exe" },
+      { "source": "{{USER_HOME}}\\.local\\bin\\fcc-cline.exe", "archiveRel": "bin/fcc-cline.exe" },
       { "source": "{{USER_HOME}}\\.local\\bin\\fcc-codex.exe", "archiveRel": "bin/fcc-codex.exe" },
       { "source": "{{USER_HOME}}\\.local\\bin\\fcc-dsh.exe", "archiveRel": "bin/fcc-dsh.exe" },
+      { "source": "{{USER_HOME}}\\.local\\bin\\fcc-grok.exe", "archiveRel": "bin/fcc-grok.exe" },
       { "source": "{{USER_HOME}}\\.local\\bin\\fcc-hermes.exe", "archiveRel": "bin/fcc-hermes.exe" },
+      { "source": "{{USER_HOME}}\\.local\\bin\\fcc-muse.exe", "archiveRel": "bin/fcc-muse.exe" },
       { "source": "{{USER_HOME}}\\.local\\bin\\fcc-opencode.exe", "archiveRel": "bin/fcc-opencode.exe" },
       { "source": "{{USER_HOME}}\\.local\\bin\\fcc-pi.exe", "archiveRel": "bin/fcc-pi.exe" },
+      { "source": "{{USER_HOME}}\\.local\\bin\\fcc-update", "archiveRel": "bin/fcc-update" },
+      { "source": "{{USER_HOME}}\\.local\\bin\\fcc-update.cmd", "archiveRel": "bin/fcc-update.cmd" },
       { "source": "{{USER_HOME}}\\.opencode2api\\opencode2api.exe", "archiveRel": "gateways/opencode2api.exe" },
       { "source": "{{DATA_ROOT}}\\electron-project\\claude2api\\claude2api.exe", "archiveRel": "gateways/claude2api.exe" },
       { "source": "{{DATA_ROOT}}\\electron-project\\Zcode2Api\\zcode2api.exe", "archiveRel": "gateways/zcode2api.exe" }
+    ],
+    "extraDirectories": [
+      { "name": "hermes-plugins", "source": "{{DATA_ROOT}}\\hermes\\plugins", "archiveRel": "hermes/plugins" },
+      { "name": "hermes-desktop-plugins", "source": "{{DATA_ROOT}}\\hermes\\desktop-plugins", "archiveRel": "hermes/desktop-plugins" }
     ],
     "localProjects": [
       { "name": "utilix", "source": "{{DATA_ROOT}}\\electron-project\\utilix", "archiveRel": "projects/utilix" },
@@ -164,7 +188,18 @@
       "release",
       "cache",
       "logs",
-      "tmp"
+      "tmp",
+      "volumes",
+      "postgres*",
+      "pgdata*",
+      "*.mp4",
+      "*.mkv",
+      "*.zip",
+      "*.tar",
+      "*.7z",
+      "*.onnx",
+      "*.gguf",
+      "*.safetensors"
     ]
   }
 }

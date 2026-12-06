@@ -32,7 +32,7 @@ description: Inspect the target Windows PC hardware, drives, privileges, and win
    - **`installProfile` (Gói phần mềm):**
      - `"full"` *(Khuyên dùng)*: Cài đầy đủ `essential` + `full` (bao gồm Docker, Kubernetes `kubectl`/`helm`/`k9s`/`Lens`/`minikube`, DB/API tools, CLI Powertools, IDEs, AI Apps, Security/Wireshark, PowerToys/Everything).
      - `"essential"`: Chỉ cài Runtimes cốt lõi + IDEs/AI Harnesses chính.
-     - `"all-including-optional"`: Cài thêm cả nhóm `optional` (Terraform, AWS/Azure CLI, Cutter, JADX, Ghidra, BurpSuite, Cursor).
+     - `"custom"`: Cài thêm cả các nhóm chuyên sâu tuỳ chọn (`optional`: Terraform, AWS/Azure CLI, Cutter, JADX, Ghidra, BurpSuite, Cursor) hoặc lọc nhóm theo yêu cầu người dùng.
    - **`gitUserEmail`:** Email cấu hình cho `.gitconfig` trên máy mới (mặc định `gitUserName = "thanhthanh2615"`).
 
 3. **Khởi tạo thư mục gốc & ghi `.local-state/machine-profile.json`:**
@@ -46,7 +46,7 @@ description: Inspect the target Windows PC hardware, drives, privileges, and win
        roamingAppData = $env:APPDATA.TrimEnd('\')
        dataRoot = "<GIÁ_TRỊ_ĐÃ_CHỐT>"
        dataRootMode = "<physical-drive|subst-drive|directory-remap>"
-       installProfile = "<full|essential|all-including-optional>"
+       installProfile = "<full|essential|custom>"
        gitUserName = "thanhthanh2615"
        gitUserEmail = "<EMAIL_NGƯỜI_DÙNG>"
        internalGitlabHost = "git.internal.placeholder"
@@ -61,7 +61,7 @@ description: Inspect the target Windows PC hardware, drives, privileges, and win
 
 Kiểm tra file `.local-state/machine-profile.json` đọc lại được bằng `ConvertFrom-Json` và thư mục `dataRoot` thực sự truy cập/ghi file được:
 ```powershell
-$p = Get-Content ".local-state/machine-profile.json" -Raw | ConvertFrom-Json
+$p = Get-Content ".local-state/machine-profile.json" -Raw -Encoding UTF8 | ConvertFrom-Json
 if (-not (Test-Path "$($p.dataRoot)\electron-project")) { throw "dataRoot electron-project missing" }
 "Preflight OK: userHome=$($p.userHome) | dataRoot=$($p.dataRoot) | profile=$($p.installProfile)"
 ```

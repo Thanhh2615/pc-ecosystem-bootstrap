@@ -84,7 +84,7 @@ test('packEncryptedDirectory and unpackEncryptedDirectory protect destination on
 });
 
 test('vault-crypto CLI forbids --password / -p command-line arguments', () => {
-  const cli = path.resolve('D:/electron-project/pc-ecosystem-bootstrap/scripts/vault-crypto.mjs');
+  const cli = path.resolve(import.meta.dirname, '..', 'scripts', 'vault-crypto.mjs');
   const res = spawnSync(process.execPath, [cli, 'encrypt', '--in', 'a', '--out', 'b', '--password', STRONG_PASS], {
     encoding: 'utf8'
   });

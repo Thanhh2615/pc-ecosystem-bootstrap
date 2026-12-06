@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
-const REPO_ROOT = path.resolve('D:/electron-project/pc-ecosystem-bootstrap');
+const REPO_ROOT = path.resolve(import.meta.dirname, '..');
 
 test('export-source-pc.ps1 -DryRun filters heavy caches and produces bounded preview JSON', () => {
   const scriptPath = path.join(REPO_ROOT, 'scripts', 'export-source-pc.ps1');

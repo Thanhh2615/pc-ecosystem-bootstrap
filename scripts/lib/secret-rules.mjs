@@ -5,6 +5,7 @@ const FORBIDDEN_BASENAMES = new Set(['.env', 'id_rsa', 'id_ed25519', 'oauth_cred
 const ALLOWED_ENV_TEMPLATES = new Set(['.env.example', '.env.sample', '.env.template']);
 const FORBIDDEN_EXT_PATTERNS = [
   /^\.env\..+/i,
+  /\.env$/i,
   /\.(?:sqlite|sqlite3|sqlite-wal|sqlite-shm|db)$/i,
   /\.(?:pem|key|pfx|p12|kdbx)$/i,
   /\.(?:enc|7z|zip|rar|tar|tgz)$/i,

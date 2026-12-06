@@ -17,9 +17,11 @@ function parseArgs(argv) {
 }
 
 function scanStagedFiles(repoDir) {
-  const raw = execFileSync('git', ['-C', repoDir, 'diff', '--cached', '--name-only', '--diff-filter=ACMR'], {
-    encoding: 'utf8'
-  });
+  const raw = execFileSync(
+    'git',
+    ['-C', repoDir, '-c', 'core.quotepath=false', 'diff', '--cached', '--name-only', '--diff-filter=ACMR'],
+    { encoding: 'utf8' }
+  );
   const files = raw.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
   const findings = [];
 

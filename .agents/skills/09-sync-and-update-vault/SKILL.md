@@ -23,8 +23,9 @@ Dành cho **máy chủ đang làm việc hàng ngày** mỗi khi bạn cài thê
    ```
    - Nếu `npm run scan` báo bất kỳ vi phạm nào (`[BLOCKED]`), sửa và tham số hoá ngay sang `{{USER_HOME}}` / `{{DATA_ROOT}}` / `<PLACEHOLDER>` trước khi làm bước tiếp theo.
 
-2. **Chạy thử `export-source-pc.ps1 -DryRun` để kiểm tra dung lượng 2 gói trước khi mã hoá:**
+2. **Cập nhật Manifests thực tế & chạy thử `export-source-pc.ps1 -DryRun` để kiểm tra dung lượng 2 gói trước khi mã hoá:**
    ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File scripts/export-source-pc.ps1 -RefreshManifests
    powershell -NoProfile -ExecutionPolicy Bypass -File scripts/export-source-pc.ps1 -DryRun
    ```
    - Xác nhận `secretsVaultRawMB < 80` và `portableAssetsRawMB < 1500` (đảm bảo không bị lọt cache/log mới phát sinh).

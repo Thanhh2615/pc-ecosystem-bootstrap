@@ -57,7 +57,7 @@ function Test-LocalPort([string]$ServiceName, [int]$Port) {
 function Summarize-Layer([object[]]$Checks) {
     $passCount = @($Checks | Where-Object { $_.status -eq "PASS" }).Count
     $total = $Checks.Count
-    $layerStatus = if ($passCount -eq $total) { "PASS" } elseif ($passCount -gt 0) { "PARTIAL" } else { "MISSING" }
+    $layerStatus = if ($passCount -eq $total) { "PASS" } elseif ($passCount -gt 0) { "WARN" } else { "FAIL" }
     return [ordered]@{
         status = $layerStatus
         passed = $passCount
@@ -135,4 +135,9 @@ if ($Json) {
         Write-Host ("  [{0}] {1}: {2}/{3} checks PASS" -f $ly.status, $prop, $ly.passed, $ly.total)
     }
 }
+$hasFail = $false
+foreach ($k in $report.layers.Keys) {
+    if ($report.layers[$k].status -eq "FAIL") { $hasFail = $true }
+}
+if ((-not $ReadOnly) -and $hasFail) { exit 1 }
 exit 0

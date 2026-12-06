@@ -15,7 +15,7 @@ description: Install Docker, Kubernetes tools (kubectl, helm, k9s, Lens, minikub
 1. **Lọc danh sách ứng dụng theo `installProfile` đã chọn ở Pha `01`:**
    - Nếu `installProfile == "essential"`: cài các gói có `tier == "essential"`.
    - Nếu `installProfile == "full"`: cài các gói có `tier` thuộc `@("essential", "full")` (bao gồm trọn bộ Docker, Kubernetes `kubectl`/`helm`/`k9s`/`Lens`/`minikube`/`kind`/`lazydocker`, `gcloud`, `cloudflared`, `DataGrip`, `DBeaver`, `Bruno`, `RedisInsight`, `MongoDB Compass`, `mongosh`, `sqlite3`, `psql`, `rg`, `lazygit`, `delta`, `fzf`, `zoxide`, `bat`, `eza`, `oh-my-posh`, `JetBrainsMono Nerd Font`, `Antigravity`, `Orca`, `VS Code`, `WebStorm`, `Android Studio`, `OpenCode`, `Claude`, `ChatGPT`, `Gemini`, `Ollama`, `adb`/`PlatformTools`, `ILSpy`, `Wireshark`, `Nmap`, `Reqable`, `Sysinternals`, `PowerToys`, `Everything`, `ShareX`, `Bitwarden`, `Obsidian`, `Tailscale`, `WARP`, `ProtonVPN`, `Lark`, `Linear`...).
-   - Nếu `installProfile == "all-including-optional"`: cài toàn bộ các gói trong manifest (thêm `Terraform`, `AWSCLI`, `AzureCLI`, `Cursor`, `Cutter`, `jadx`, `Ghidra`, `BurpSuite`, `Postman`...).
+   - Nếu `installProfile == "custom"`: cài thêm nhóm `optional` (Terraform, AWSCLI, AzureCLI, Cursor, Cutter, jadx, Ghidra, BurpSuite, Postman...) hoặc danh sách nhóm do người dùng chỉ định.
 
 2. **Chạy vòng lặp cài đặt chịu lỗi (Fault-Tolerant Batch Installer):**
    ```powershell
@@ -23,7 +23,7 @@ description: Install Docker, Kubernetes tools (kubectl, helm, k9s, Lens, minikub
    $manifest = Get-Content "manifests/winget-packages.json" -Raw -Encoding UTF8 | ConvertFrom-Json
    $allowedTiers = switch ($prof.installProfile) {
        "essential" { @("essential") }
-       "all-including-optional" { @("essential", "full", "optional") }
+       "custom" { @("essential", "full", "optional") }
        default { @("essential", "full") }
    }
    $targets = $manifest.packages | Where-Object { $_.group -ne "core" -and ($allowedTiers -contains $_.tier) }
@@ -39,6 +39,7 @@ description: Install Docker, Kubernetes tools (kubectl, helm, k9s, Lens, minikub
    }
    if ($failedApps.Count -gt 0) {
        Write-Warning "Winget packages to retry or check manually: $($failedApps -join ', ')"
+       node scripts/state-tracker.mjs set 03 WARN ("Failed winget IDs: " + ($failedApps -join ","))
    }
    ```
 

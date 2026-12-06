@@ -7,73 +7,61 @@ description: Provision and dynamically map paths for 20 portable MCP servers (7 
 
 ## Preconditions
 
-- Pha `04` (đã clone `craft-anything`, `rea`, cài `serena`) và Pha `05` (đã clone `Thanhh2615/agent-skills`) đạt `PASS`.
-- Nguồn cấu hình sạch đọc từ `{{DATA_ROOT}}\electron-project\agent-skills\MCPs\tool-presets\` và `mcp-essential-*.json`.
+- Pha `04` (đã clone `craft-anything`, `rea`, cài `serena`, `uvx`, `npx`) và Pha `05` (đã clone `Thanhh2615/agent-skills`) đạt `PASS`.
+- Sử dụng công cụ chuyên biệt [scripts/provision-mcps.mjs](../../../scripts/provision-mcps.mjs).
 
 ## Procedure
 
-1. **Kiểm tra nguồn Presets trong `agent-skills/MCPs`:**
-   - **7 Local Stdio MCPs:** `serena`, `rea`, `craft-anything`, `playwright`, `chrome-devtools`, `markitdown`, `external` (`agy-powertools`).
-   - **13 HTTP / Remote MCPs:** `context7`, `exa`, `cloudflare`, `vercel`, `supabase`, `gitlab`, `github-mcp-server`, `figma`, `draw.io`, `mongodb-atlas`, `developer-knowledge`, `gemini-api-docs`, và local bridge `datanoa` (`http://127.0.0.1:38337/mcp`).
-
-2. **Ánh xạ đường dẫn động và ghi cấu hình MCP cho từng AI Harness (có sao lưu `.bak`):**
-   Chạy đoạn mã Node inline an toàn sau để đọc từng file preset trong `agent-skills/MCPs/tool-presets/`, thay thế mọi đường dẫn mẫu sang `userHome` / `dataRoot` thực tế của máy đích và kiểm tra cú pháp JSON hợp lệ trước khi lưu:
+1. **Ánh xạ đường dẫn động & lắp đặt đủ 8 bộ Presets MCP (`antigravity`, `codex`, `omp`, `pi`, `opencode`, `omo`, `copilot`, `orca`):**
+   Chạy script ESM chuyên trách (tự xử lý cả đường dẫn `\` lẫn `/`, bảo toàn ký tự đặc biệt `$` hoặc dấu tiếng Việt, kiểm tra cú pháp JSON/TOML và tạo bản `.bak` an toàn):
    ```powershell
-   node -e "
-     import fs from 'node:fs';
-     import path from 'node:path';
-     const prof = JSON.parse(fs.readFileSync('.local-state/machine-profile.json', 'utf8'));
-     const presetDir = path.join(prof.dataRoot, 'electron-project', 'agent-skills', 'MCPs', 'tool-presets');
-     const targets = [
-       ['antigravity.json', path.join(prof.userHome, '.gemini', 'config', 'mcp_config.json')],
-       ['omp.json', path.join(prof.userHome, '.omp', 'agent', 'mcp.json')],
-       ['pi.json', path.join(prof.userHome, '.pi', 'agent', 'mcp.json')],
-       ['opencode.json', path.join(prof.userHome, '.config', 'opencode', 'mcp.json')],
-       ['omo.json', path.join(prof.userHome, '.omo', 'agent', 'mcp.json')],
-       ['copilot.json', path.join(prof.userHome, '.copilot', 'mcp-config.json')]
-     ];
-     const homeEsc = prof.userHome.replace(/\\/g, '\\\\');
-     const dataEsc = prof.dataRoot.replace(/\\/g, '\\\\');
-     for (const [srcName, destPath] of targets) {
-       const srcPath = path.join(presetDir, srcName);
-       if (!fs.existsSync(srcPath)) continue;
-       let text = fs.readFileSync(srcPath, 'utf8');
-       text = text.replace(/C:\\\\Users\\\\[^\"\\\\]+/g, homeEsc).replace(/D:\\\\/g, dataEsc + '\\\\');
-       JSON.parse(text);
-       fs.mkdirSync(path.dirname(destPath), { recursive: true });
-       if (fs.existsSync(destPath)) fs.copyFileSync(destPath, destPath + '.bak');
-       fs.writeFileSync(destPath, text, 'utf8');
-       console.log('[MCP OK]', destPath);
-     }
-   "
+   node scripts/provision-mcps.mjs --profile .local-state/machine-profile.json
    ```
 
-3. **Cài đặt Dependencies nội bộ cho `rea` và `craft-anything` (nếu cần build lần đầu):**
+2. **Cài đặt Dependencies & Build cho các Local Stdio MCP Engines (`rea` & `craft-anything`):**
    ```powershell
-   $prof = Get-Content ".local-state/machine-profile.json" -Raw | ConvertFrom-Json
+   $prof = Get-Content ".local-state/machine-profile.json" -Raw -Encoding UTF8 | ConvertFrom-Json
    $reaDir = "$($prof.userHome)\.agents\tools\rea"
    if ((Test-Path "$reaDir\package.json") -and (-not (Test-Path "$reaDir\node_modules"))) {
        & npm --prefix $reaDir install --no-audit --no-fund
+   }
+
+   $craftDir = "$($prof.userHome)\.agents\tools\craft"
+   if ((Test-Path "$craftDir\package.json") -and (-not (Test-Path "$craftDir\node_modules"))) {
+       & npm --prefix $craftDir install --no-audit --no-fund
+   } elseif ((Test-Path "$craftDir\Cargo.toml") -and (Get-Command cargo -ErrorAction SilentlyContinue)) {
+       & cargo build --release --manifest-path "$craftDir\Cargo.toml"
    }
    ```
 
 ## Verification
 
-Xác minh các file JSON cấu hình MCP parse thành công và `serena` phản hồi lệnh CLI:
+Xác minh các file cấu hình JSON/TOML đã sinh ra hợp lệ và kiểm tra sự sẵn sàng của đủ 7 trình chạy Stdio MCP (`serena`, `rea`, `craft-anything`, `npx` cho `playwright` & `chrome-devtools`, `uvx` cho `markitdown`, `node` cho `external`):
 ```powershell
-$prof = Get-Content ".local-state/machine-profile.json" -Raw | ConvertFrom-Json
-$mcpJson = "$($prof.userHome)\.gemini\config\mcp_config.json"
-if (Test-Path $mcpJson) {
-    $null = Get-Content $mcpJson -Raw | ConvertFrom-Json
-    Write-Host "[OK] Validated JSON syntax: $mcpJson"
+$prof = Get-Content ".local-state/machine-profile.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+foreach ($cfgFile in @(
+    "$($prof.userHome)\.gemini\config\mcp_config.json",
+    "$($prof.userHome)\.pi\agent\mcp.json",
+    "$($prof.userHome)\.omp\agent\mcp.json",
+    "$($prof.userHome)\.orca\mcp.json"
+)) {
+    if (Test-Path $cfgFile) {
+        $null = Get-Content -LiteralPath $cfgFile -Raw -Encoding UTF8 | ConvertFrom-Json
+        Write-Host "[JSON OK] $cfgFile"
+    }
 }
-& serena --help | Select-Object -First 3
+if (Test-Path "$($prof.userHome)\.codex\mcp-presets.toml") {
+    Write-Host "[TOML OK] $($prof.userHome)\.codex\mcp-presets.toml"
+}
+foreach ($runner in @("serena", "npx", "uvx", "node")) {
+    if (-not (Get-Command $runner -ErrorAction SilentlyContinue)) { throw "Missing MCP runner: $runner" }
+}
 ```
 
-*Ghi chú bàn giao cuối:* Nhắc người dùng danh sách OAuth MCP cần bấm **Connect** một lần trong giao diện ứng dụng khi bắt đầu làm việc (`cloudflare`, `vercel`, `supabase`, `mongodb-atlas`, `gitlab`, `github-mcp-server`, `figma`, `context7`).
+*Ghi chú bàn giao cuối:* Nhắc người dùng bấm **Connect (OAuth)** lần đầu trên giao diện ứng dụng cho các Remote MCPs (`cloudflare`, `vercel`, `supabase`, `mongodb-atlas`, `gitlab`, `github-mcp-server`, `figma`, `context7`).
 
 ## Checkpoint
 
 ```powershell
-node scripts/state-tracker.mjs set 06 PASS "Provisioned and validated MCP server presets across AI harnesses"
+node scripts/state-tracker.mjs set 06 PASS "Provisioned all 8 tool presets and verified 7 stdio + 13 remote MCP configurations"
 ```

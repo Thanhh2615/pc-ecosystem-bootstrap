@@ -2,6 +2,7 @@
 param(
     [switch]$DryRun,
     [switch]$StageAndEncrypt,
+    [switch]$RefreshManifests,
     [string]$OutDir = "",
     [string]$DataRoot = "D:"
 )
@@ -93,8 +94,10 @@ function Copy-Or-MeasureFilteredTree {
     return $stats
 }
 
+$AutoCreatedOutDir = $false
 if (-not $OutDir) {
     $OutDir = Join-Path ([IO.Path]::GetTempPath()) ("pceb-vault-out-" + [Guid]::NewGuid().ToString("N").Substring(0, 8))
+    $AutoCreatedOutDir = $true
 }
 if (-not (Test-Path -LiteralPath $OutDir)) {
     New-Item -ItemType Directory -Path $OutDir -Force | Out-Null
@@ -158,7 +161,22 @@ try {
         rawMB = [math]::Round($portableBytes / 1MB, 2)
     }
 
-    $projExcludes = @($VaultSpec.portableAssets.globalProjectExcludes) + @("*.mp4", "*.mkv", "*.zip", "*.tar", "*.7z", "*.onnx", "*.gguf", "*.safetensors", "volumes", "postgres*", "pgdata*")
+    $projExcludes = @($VaultSpec.portableAssets.globalProjectExcludes)
+    if ($VaultSpec.portableAssets.extraDirectories) {
+        foreach ($ed in $VaultSpec.portableAssets.extraDirectories) {
+            $edSrc = Resolve-SpecPath $ed.source
+            $edDest = Join-Path $StagePortableDir $ed.archiveRel
+            $res = Copy-Or-MeasureFilteredTree -SourceDir $edSrc -DestDir $edDest -Excludes $projExcludes -MaxSingleFileMB 100 -CopyFiles $DoCopy
+            $portableBytes += $res.Bytes
+            $portableFiles += $res.Files
+            $portableBreakdown += [ordered]@{
+                id = $ed.name
+                files = $res.Files
+                rawMB = [math]::Round($res.Bytes / 1MB, 2)
+                skippedLarge = $res.SkippedLarge
+            }
+        }
+    }
     foreach ($proj in $VaultSpec.portableAssets.localProjects) {
         $projSrc = Resolve-SpecPath $proj.source
         $projDest = Join-Path $StagePortableDir $proj.archiveRel
@@ -184,7 +202,18 @@ try {
         portableBreakdown = $portableBreakdown
     }
 
-$Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+    $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+    if ($RefreshManifests -and (-not $DryRun)) {
+        $extManifestPath = Join-Path $RepoRoot "manifests\ide-extensions.json"
+        if (Test-Path -LiteralPath $extManifestPath) {
+            $extJson = Get-Content -LiteralPath $extManifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
+            if (Get-Command code -ErrorAction SilentlyContinue) {
+                $liveVscode = @(& code --list-extensions 2>$null | Where-Object { $_ } | Sort-Object -Unique)
+                if ($liveVscode.Count -gt 0) { $extJson.vscode = $liveVscode }
+            }
+            [IO.File]::WriteAllText($extManifestPath, ($extJson | ConvertTo-Json -Depth 5), $Utf8NoBom)
+        }
+    }
     $previewPath = Join-Path $OutDir "vault-manifest.preview.json"
     [IO.File]::WriteAllText($previewPath, ($preview | ConvertTo-Json -Depth 6), $Utf8NoBom)
 
@@ -217,4 +246,7 @@ $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 } finally {
     if (Test-Path -LiteralPath $StageSecretsDir) { Remove-Item -LiteralPath $StageSecretsDir -Recurse -Force -ErrorAction SilentlyContinue }
     if (Test-Path -LiteralPath $StagePortableDir) { Remove-Item -LiteralPath $StagePortableDir -Recurse -Force -ErrorAction SilentlyContinue }
+    if ($DryRun -and $AutoCreatedOutDir -and (Test-Path -LiteralPath $OutDir)) {
+        Remove-Item -LiteralPath $OutDir -Recurse -Force -ErrorAction SilentlyContinue
+    }
 }

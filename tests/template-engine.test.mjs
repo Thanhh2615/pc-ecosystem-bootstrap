@@ -67,7 +67,7 @@ test('throws ERR_UNRESOLVED_TEMPLATE_VAR when unknown placeholder remains', () =
 test('state-tracker CLI initializes phases 01..08, updates status, and persists across runs', () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pceb-state-test-'));
   const stateFile = path.join(tmpDir, 'state.json');
-  const cli = path.resolve('D:/electron-project/pc-ecosystem-bootstrap/scripts/state-tracker.mjs');
+  const cli = path.resolve(import.meta.dirname, '..', 'scripts', 'state-tracker.mjs');
   try {
     execFileSync(process.execPath, [cli, '--state-file', stateFile, 'init'], { encoding: 'utf8' });
     execFileSync(process.execPath, [cli, '--state-file', stateFile, 'set', '01', 'PASS', 'Mapped D: drive'], {

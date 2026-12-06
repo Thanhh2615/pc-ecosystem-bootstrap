@@ -6,7 +6,7 @@ import path from 'node:path';
 import { buildTemplateVars, renderFileWithBackup } from '../scripts/lib/template-engine.mjs';
 import { scanDirectory } from '../scripts/lib/secret-rules.mjs';
 
-const REPO_ROOT = path.resolve('D:/electron-project/pc-ecosystem-bootstrap');
+const REPO_ROOT = path.resolve(import.meta.dirname, '..');
 
 const REQUIRED_MANIFESTS = [
   'winget-packages.json',

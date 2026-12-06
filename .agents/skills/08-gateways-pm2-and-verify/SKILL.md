@@ -20,21 +20,11 @@ description: Render dynamic PM2 ecosystem configuration for 12 local AI gateways
    ```
 
 2. **Kiểm tra sự tồn tại của từng Script/Binary trong 12 PM2 Services trước khi Start:**
-   Tránh khởi chạy mù quáng các service chưa có executable (ví dụ trường hợp người dùng chọn `SKIPPED` ở Pha `07`):
+   Sử dụng [scripts/filter-pm2-apps.mjs](../../../scripts/filter-pm2-apps.mjs) để lọc ra các tiến trình đã có đủ binary/script trên máy đích (tránh crash nếu người dùng chọn `SKIPPED` ở Pha `07`):
    ```powershell
-   $readyApps = node -e "
-     import fs from 'node:fs';
-     import { createRequire } from 'node:module';
-     const require = createRequire(import.meta.url);
-     const cfg = require(process.argv[1]);
-     const valid = cfg.apps.filter(a => fs.existsSync(a.script)).map(a => a.name);
-     const missing = cfg.apps.filter(a => !fs.existsSync(a.script)).map(a => a.name);
-     if (missing.length) console.error('[PM2 SKIP MISSING]', missing.join(', '));
-     console.log(valid.join(','));
-   " $pm2ConfigDest
-
-   if ($readyApps.Trim()) {
-       & pm2 start $pm2ConfigDest --only $readyApps.Trim() --update-env
+   $readyApps = (node scripts/filter-pm2-apps.mjs $pm2ConfigDest).Trim()
+   if ($readyApps) {
+       & pm2 start $pm2ConfigDest --only $readyApps --update-env
        & pm2 save
    }
    ```

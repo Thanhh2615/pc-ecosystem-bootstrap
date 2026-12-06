@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const REPO_ROOT = path.resolve('D:/electron-project/pc-ecosystem-bootstrap');
+const REPO_ROOT = path.resolve(import.meta.dirname, '..');
 
 const EXPECTED_SKILLS = [
   '00-ecosystem-orchestrator',

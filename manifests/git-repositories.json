@@ -119,5 +119,16 @@
     "https://github.com/trailofbits/skills.git",
     "https://github.com/obra/superpowers.git",
     "https://github.com/affaan-m/ECC.git"
+  ],
+  "ompResearchRepos": [
+    { "name": "agent-os", "url": "https://github.com/buildermethods/agent-os.git" },
+    { "name": "agents-md", "url": "https://github.com/openai/agents.md.git" },
+    { "name": "agentskills", "url": "https://github.com/agentskills/agentskills.git" },
+    { "name": "bmad-method", "url": "https://github.com/bmad-code-org/BMAD-METHOD.git" },
+    { "name": "codex", "url": "https://github.com/openai/codex.git" },
+    { "name": "openai-skills", "url": "https://github.com/openai/skills.git" },
+    { "name": "spec-kit", "url": "https://github.com/github/spec-kit.git" },
+    { "name": "superpowers", "url": "https://github.com/obra/superpowers.git" },
+    { "name": "wshobson-agents", "url": "https://github.com/wshobson/agents.git" }
   ]
 }
