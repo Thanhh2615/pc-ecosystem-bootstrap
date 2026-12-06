@@ -10,7 +10,12 @@ const EXPECTED_SKILLS = [
   '01-preflight-and-machine-map',
   '02-core-runtimes-toolchains',
   '03-desktop-apps-and-ides',
-  '04-ai-harnesses-and-clis'
+  '04-ai-harnesses-and-clis',
+  '05-rules-skills-plugins-hooks',
+  '06-mcp-servers-provisioning',
+  '07-vault-and-local-projects',
+  '08-gateways-pm2-and-verify',
+  '09-sync-and-update-vault'
 ];
 
 function parseFrontmatter(markdown) {
@@ -60,9 +65,7 @@ test('every skill in .agents/skills has matching frontmatter name, forward-slash
     .map((d) => d.name)
     .sort();
 
-  for (const expected of EXPECTED_SKILLS) {
-    assert.equal(actualFolders.includes(expected), true, `Missing skill folder: ${expected}`);
-  }
+  assert.deepEqual(actualFolders, EXPECTED_SKILLS, 'Skill folders must match all 10 expected skills 00..09');
 
   for (const folder of actualFolders) {
     const skillPath = path.join(skillsRoot, folder, 'SKILL.md');
@@ -87,6 +90,13 @@ test('every skill in .agents/skills has matching frontmatter name, forward-slash
         assert.equal(raw.includes(heading), true, `Missing "${heading}" in ${folder}/SKILL.md`);
       }
       assert.equal(raw.includes('scripts/state-tracker.mjs'), true, `${folder}/SKILL.md must update state-tracker.mjs`);
+    }
+    if (folder.startsWith('07-') || folder.startsWith('09-')) {
+      assert.equal(
+        /Start-Process powershell|TTY|Read-Host -AsSecureString/i.test(raw),
+        true,
+        `${folder}/SKILL.md must enforce isolated interactive TTY passphrase entry`
+      );
     }
   }
 });
