@@ -1,0 +1,14 @@
+{
+  "name": "pc-ecosystem-bootstrap",
+  "version": "1.0.0",
+  "description": "Zero-secret cross-agent Windows workstation bootstrap engine, encrypted vault tools, and 10 autonomous installation skills",
+  "private": false,
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "scan": "node scripts/scan-secrets.mjs --dir ."
+  }
+}

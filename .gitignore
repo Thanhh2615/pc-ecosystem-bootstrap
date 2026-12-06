@@ -1,0 +1,33 @@
+# Local machine state & runtime profiles (NEVER commit)
+.local-state/
+tmp/
+staging/
+
+# Forbidden sensitive & archive artifacts
+*.enc
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+*.zip
+*.rar
+*.sqlite
+*.sqlite3
+*.sqlite-shm
+*.sqlite-wal
+*.db
+*.pem
+*.key
+*.pfx
+*.p12
+.env
+.env.*
+!.env.example
+
+# OS / Editor noise
+.DS_Store
+Thumbs.db
+*.bak
+*.bak-*
+*.log
+node_modules/
