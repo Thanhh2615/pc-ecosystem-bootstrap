@@ -1,0 +1,220 @@
+[CmdletBinding()]
+param(
+    [switch]$DryRun,
+    [switch]$StageAndEncrypt,
+    [string]$OutDir = "",
+    [string]$DataRoot = "D:"
+)
+
+$ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+
+$RepoRoot = Split-Path -Parent $PSScriptRoot
+$VaultSpecPath = Join-Path $RepoRoot "manifests\vault-spec.json"
+if (-not (Test-Path -LiteralPath $VaultSpecPath)) {
+    throw "Vault specification missing: $VaultSpecPath"
+}
+
+$VaultSpec = Get-Content -LiteralPath $VaultSpecPath -Raw -Encoding UTF8 | ConvertFrom-Json
+$CleanDataRoot = $DataRoot.TrimEnd('\', '/')
+$UserHome = $env:USERPROFILE.TrimEnd('\', '/')
+$AppDataRoaming = $env:APPDATA.TrimEnd('\', '/')
+$LocalAppData = $env:LOCALAPPDATA.TrimEnd('\', '/')
+
+function Resolve-SpecPath([string]$TemplatePath) {
+    $res = $TemplatePath.Replace('{{USER_HOME}}', $UserHome)
+    $res = $res.Replace('{{APPDATA}}', $AppDataRoaming)
+    $res = $res.Replace('{{LOCALAPPDATA}}', $LocalAppData)
+    $res = $res.Replace('{{DATA_ROOT}}', $CleanDataRoot)
+    return $res
+}
+
+function Test-ExcludedName([string]$Name, [string[]]$Patterns) {
+    if (-not $Patterns) { return $false }
+    foreach ($pat in $Patterns) {
+        if ($Name -like $pat) { return $true }
+    }
+    return $false
+}
+
+function Copy-Or-MeasureFilteredTree {
+    param(
+        [string]$SourceDir,
+        [string]$DestDir,
+        [string[]]$Excludes,
+        [int]$MaxSingleFileMB = 200,
+        [bool]$CopyFiles = $false
+    )
+    $stats = @{ Files = 0; Bytes = 0L; SkippedLarge = 0 }
+    if (-not (Test-Path -LiteralPath $SourceDir)) { return $stats }
+
+    $item = Get-Item -LiteralPath $SourceDir -Force
+    if (-not $item.PSIsContainer) {
+        $sizeMB = $item.Length / 1MB
+        if ($sizeMB -gt $MaxSingleFileMB) {
+            $stats.SkippedLarge = 1
+            return $stats
+        }
+        $stats.Files = 1
+        $stats.Bytes = $item.Length
+        if ($CopyFiles) {
+            $parent = Split-Path -Parent $DestDir
+            if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
+            Copy-Item -LiteralPath $SourceDir -Destination $DestDir -Force
+        }
+        return $stats
+    }
+
+    $entries = Get-ChildItem -LiteralPath $SourceDir -Force -ErrorAction SilentlyContinue
+    foreach ($entry in $entries) {
+        if (Test-ExcludedName -Name $entry.Name -Patterns $Excludes) { continue }
+        $childSrc = $entry.FullName
+        $childDest = Join-Path $DestDir $entry.Name
+
+        if ($entry.PSIsContainer) {
+            if ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
+            $sub = Copy-Or-MeasureFilteredTree -SourceDir $childSrc -DestDir $childDest -Excludes $Excludes -MaxSingleFileMB $MaxSingleFileMB -CopyFiles $CopyFiles
+            $stats.Files += $sub.Files
+            $stats.Bytes += $sub.Bytes
+            $stats.SkippedLarge += $sub.SkippedLarge
+        } else {
+            if (($entry.Length / 1MB) -gt $MaxSingleFileMB) {
+                $stats.SkippedLarge += 1
+                continue
+            }
+            $stats.Files += 1
+            $stats.Bytes += $entry.Length
+            if ($CopyFiles) {
+                if (-not (Test-Path -LiteralPath $DestDir)) { New-Item -ItemType Directory -Path $DestDir -Force | Out-Null }
+                Copy-Item -LiteralPath $childSrc -Destination $childDest -Force
+            }
+        }
+    }
+    return $stats
+}
+
+if (-not $OutDir) {
+    $OutDir = Join-Path ([IO.Path]::GetTempPath()) ("pceb-vault-out-" + [Guid]::NewGuid().ToString("N").Substring(0, 8))
+}
+if (-not (Test-Path -LiteralPath $OutDir)) {
+    New-Item -ItemType Directory -Path $OutDir -Force | Out-Null
+}
+
+$DoCopy = (-not $DryRun) -and [bool]$StageAndEncrypt
+$StageSecretsDir = Join-Path $OutDir "_stage_secrets"
+$StagePortableDir = Join-Path $OutDir "_stage_portable"
+
+try {
+    $secretsBytes = 0L
+    $secretsFiles = 0
+    $secretsBreakdown = @()
+
+    foreach ($group in $VaultSpec.secretsVault.items) {
+        $srcRoot = Resolve-SpecPath $group.source
+        $groupBytes = 0L
+        $groupFiles = 0
+        $excludes = @()
+        if ($group.exclude) { $excludes = @($group.exclude) }
+
+        if (Test-Path -LiteralPath $srcRoot) {
+            foreach ($inc in $group.include) {
+                if ($inc -eq "*") {
+                    $destTarget = Join-Path $StageSecretsDir $group.archiveRel
+                    $res = Copy-Or-MeasureFilteredTree -SourceDir $srcRoot -DestDir $destTarget -Excludes $excludes -MaxSingleFileMB 50 -CopyFiles $DoCopy
+                    $groupBytes += $res.Bytes
+                    $groupFiles += $res.Files
+                } else {
+                    $subSrc = Join-Path $srcRoot $inc
+                    $subDest = Join-Path (Join-Path $StageSecretsDir $group.archiveRel) $inc
+                    $res = Copy-Or-MeasureFilteredTree -SourceDir $subSrc -DestDir $subDest -Excludes $excludes -MaxSingleFileMB 50 -CopyFiles $DoCopy
+                    $groupBytes += $res.Bytes
+                    $groupFiles += $res.Files
+                }
+            }
+        }
+        $secretsBytes += $groupBytes
+        $secretsFiles += $groupFiles
+        $secretsBreakdown += [ordered]@{
+            id = $group.id
+            files = $groupFiles
+            rawMB = [math]::Round($groupBytes / 1MB, 2)
+        }
+    }
+
+    $portableBytes = 0L
+    $portableFiles = 0
+    $portableBreakdown = @()
+
+    foreach ($bin in $VaultSpec.portableAssets.binaries) {
+        $binSrc = Resolve-SpecPath $bin.source
+        $binDest = Join-Path $StagePortableDir $bin.archiveRel
+        $res = Copy-Or-MeasureFilteredTree -SourceDir $binSrc -DestDir $binDest -Excludes @() -MaxSingleFileMB 300 -CopyFiles $DoCopy
+        $portableBytes += $res.Bytes
+        $portableFiles += $res.Files
+    }
+    $portableBreakdown += [ordered]@{
+        id = "custom-binaries"
+        files = $portableFiles
+        rawMB = [math]::Round($portableBytes / 1MB, 2)
+    }
+
+    $projExcludes = @($VaultSpec.portableAssets.globalProjectExcludes) + @("*.mp4", "*.mkv", "*.zip", "*.tar", "*.7z", "*.onnx", "*.gguf", "*.safetensors", "volumes", "postgres*", "pgdata*")
+    foreach ($proj in $VaultSpec.portableAssets.localProjects) {
+        $projSrc = Resolve-SpecPath $proj.source
+        $projDest = Join-Path $StagePortableDir $proj.archiveRel
+        $res = Copy-Or-MeasureFilteredTree -SourceDir $projSrc -DestDir $projDest -Excludes $projExcludes -MaxSingleFileMB 80 -CopyFiles $DoCopy
+        $portableBytes += $res.Bytes
+        $portableFiles += $res.Files
+        $portableBreakdown += [ordered]@{
+            id = $proj.name
+            files = $res.Files
+            rawMB = [math]::Round($res.Bytes / 1MB, 2)
+            skippedLarge = $res.SkippedLarge
+        }
+    }
+
+    $preview = [ordered]@{
+        generatedAt = (Get-Date).ToString("o")
+        dryRun = [bool]$DryRun
+        secretsVaultFiles = $secretsFiles
+        secretsVaultRawMB = [math]::Round($secretsBytes / 1MB, 2)
+        portableAssetsFiles = $portableFiles
+        portableAssetsRawMB = [math]::Round($portableBytes / 1MB, 2)
+        secretsBreakdown = $secretsBreakdown
+        portableBreakdown = $portableBreakdown
+    }
+
+$Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+    $previewPath = Join-Path $OutDir "vault-manifest.preview.json"
+    [IO.File]::WriteAllText($previewPath, ($preview | ConvertTo-Json -Depth 6), $Utf8NoBom)
+
+    if ($DoCopy) {
+        $CryptoCli = Join-Path $RepoRoot "scripts\vault-crypto.mjs"
+        $SecretsEnc = Join-Path $OutDir $VaultSpec.secretsVault.archiveName
+        $PortableEnc = Join-Path $OutDir $VaultSpec.portableAssets.archiveName
+
+        Write-Host "[export-source-pc] Encrypting $($VaultSpec.secretsVault.archiveName)..."
+        & node $CryptoCli encrypt --in $StageSecretsDir --out $SecretsEnc
+        if ($LASTEXITCODE -ne 0) { throw "Failed to encrypt secrets-vault" }
+
+        Write-Host "[export-source-pc] Encrypting $($VaultSpec.portableAssets.archiveName)..."
+        & node $CryptoCli encrypt --in $StagePortableDir --out $PortableEnc
+        if ($LASTEXITCODE -ne 0) { throw "Failed to encrypt portable-assets" }
+
+        $shaSecrets = (Get-FileHash -LiteralPath $SecretsEnc -Algorithm SHA256).Hash.ToLowerInvariant()
+        $shaPortable = (Get-FileHash -LiteralPath $PortableEnc -Algorithm SHA256).Hash.ToLowerInvariant()
+        $manifestSha = [ordered]@{
+            createdAt = (Get-Date).ToString("o")
+            archives = @(
+                [ordered]@{ name = $VaultSpec.secretsVault.archiveName; sha256 = $shaSecrets; sizeBytes = (Get-Item -LiteralPath $SecretsEnc).Length },
+                [ordered]@{ name = $VaultSpec.portableAssets.archiveName; sha256 = $shaPortable; sizeBytes = (Get-Item -LiteralPath $PortableEnc).Length }
+            )
+        }
+        [IO.File]::WriteAllText((Join-Path $OutDir "vault-manifest.sha256.json"), ($manifestSha | ConvertTo-Json -Depth 5), $Utf8NoBom)
+    }
+
+    Write-Output ($preview | ConvertTo-Json -Depth 5)
+} finally {
+    if (Test-Path -LiteralPath $StageSecretsDir) { Remove-Item -LiteralPath $StageSecretsDir -Recurse -Force -ErrorAction SilentlyContinue }
+    if (Test-Path -LiteralPath $StagePortableDir) { Remove-Item -LiteralPath $StagePortableDir -Recurse -Force -ErrorAction SilentlyContinue }
+}
