@@ -222,13 +222,38 @@ try {
         $SecretsEnc = Join-Path $OutDir $VaultSpec.secretsVault.archiveName
         $PortableEnc = Join-Path $OutDir $VaultSpec.portableAssets.archiveName
 
-        Write-Host "[export-source-pc] Encrypting $($VaultSpec.secretsVault.archiveName)..."
-        & node $CryptoCli encrypt --in $StageSecretsDir --out $SecretsEnc
-        if ($LASTEXITCODE -ne 0) { throw "Failed to encrypt secrets-vault" }
+        Write-Host "=== PC Ecosystem Vault Encryption (Isolated TTY) ===" -ForegroundColor Cyan
+        $plainPass = $null
+        while (-not $plainPass) {
+            $p1 = Read-Host -Prompt "Nhap mat khau khoa Vault (toi thieu 12 ky tu, an)" -AsSecureString
+            $p2 = Read-Host -Prompt "Nhap lai mat khau xac nhan" -AsSecureString
+            $b1 = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($p1)
+            $b2 = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($p2)
+            try {
+                $s1 = [Runtime.InteropServices.Marshal]::PtrToStringUni($b1)
+                $s2 = [Runtime.InteropServices.Marshal]::PtrToStringUni($b2)
+                if ($s1.Length -lt 12) {
+                    Write-Host "[!] Mat khau phai tu 12 ky tu tro len. Vui long nhap lai." -ForegroundColor Yellow
+                } elseif ($s1 -cne $s2) {
+                    Write-Host "[!] Hai lan nhap khong khop. Vui long nhap lai." -ForegroundColor Yellow
+                } else {
+                    $plainPass = $s1
+                }
+            } finally {
+                [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b1)
+                [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b2)
+            }
+        }
 
-        Write-Host "[export-source-pc] Encrypting $($VaultSpec.portableAssets.archiveName)..."
-        & node $CryptoCli encrypt --in $StagePortableDir --out $PortableEnc
-        if ($LASTEXITCODE -ne 0) { throw "Failed to encrypt portable-assets" }
+        Write-Host "[1/2] Dang nen & ma hoa $($VaultSpec.secretsVault.archiveName)..." -ForegroundColor Cyan
+        $plainPass | & node $CryptoCli encrypt --in $StageSecretsDir --out $SecretsEnc --passphrase-stdin
+        if ($LASTEXITCODE -ne 0) { $plainPass = $null; throw "Failed to encrypt secrets-vault" }
+
+        Write-Host "[2/2] Dang nen & ma hoa $($VaultSpec.portableAssets.archiveName) (co the mat ~15-30s)..." -ForegroundColor Cyan
+        $plainPass | & node $CryptoCli encrypt --in $StagePortableDir --out $PortableEnc --passphrase-stdin
+        $encExit = $LASTEXITCODE
+        $plainPass = $null
+        if ($encExit -ne 0) { throw "Failed to encrypt portable-assets" }
 
         $shaSecrets = (Get-FileHash -LiteralPath $SecretsEnc -Algorithm SHA256).Hash.ToLowerInvariant()
         $shaPortable = (Get-FileHash -LiteralPath $PortableEnc -Algorithm SHA256).Hash.ToLowerInvariant()
