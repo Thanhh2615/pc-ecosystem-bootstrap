@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "description": "Applications installed via vendor installers or internal builds outside Winget",
+  "installers": [
+    {
+      "name": "Cockpit Tools Desktop",
+      "source": "https://github.com/jlcodes99/cockpit-tools/releases",
+      "targetPath": "C:\\Program Files\\Cockpit Tools\\cockpit-tools.exe",
+      "notes": "Account pool manager for Antigravity, Codex, Copilot, Trae; state restored from secrets-vault to {{USER_HOME}}\\.cockpit_tools"
+    },
+    {
+      "name": "DeepSeek Harness (DSH Desktop)",
+      "source": "Official DeepSeek Harness release installer",
+      "targetPath": "{{LOCALAPPDATA}}\\Programs\\DeepSeek Harness",
+      "notes": "CLI packages @deepseek-ai/dsh and @deepseek-harness-tui/dsh-tui are installed automatically via npm global"
+    },
+    {
+      "name": "TRAE & TRAE SOLO",
+      "source": "https://www.trae.ai/download",
+      "targetPath": "{{LOCALAPPDATA}}\\Programs\\Trae",
+      "notes": "Paired with local trae2api-hub gateway if needed"
+    },
+    {
+      "name": "T3 Code",
+      "source": "https://t3.chat / official T3 Code installer",
+      "targetPath": "{{LOCALAPPDATA}}\\Programs\\t3code",
+      "notes": "Adds {{USER_HOME}}\\.t3\\bin to User PATH"
+    },
+    {
+      "name": "MuMuPlayer 6+ Android Emulator",
+      "source": "https://www.mumuplayer.com/",
+      "targetPath": "{{DATA_ROOT}}\\Program Files\\Netease\\MuMuPlayer",
+      "notes": "Used for Android automation and mobile testing alongside Google.PlatformTools (adb)"
+    },
+    {
+      "name": "DeskIn Remote Desktop",
+      "source": "https://www.deskin.io/download",
+      "targetPath": "C:\\Program Files\\DeskIn"
+    },
+    {
+      "name": "WPS Office",
+      "source": "https://www.wps.com/download/",
+      "targetPath": "{{LOCALAPPDATA}}\\Kingsoft\\WPS Office"
+    },
+    {
+      "name": "Internal Company Suites (MKT Client / ViAI Hub / AI Hub Dev)",
+      "source": "Internal company distribution / build artifacts",
+      "targetPath": "C:\\Program Files\\MKT Client",
+      "notes": "Optional — install when connecting workstation to company workflow"
+    }
+  ]
+}

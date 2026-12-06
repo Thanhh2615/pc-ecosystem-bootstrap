@@ -1,0 +1,27 @@
+[CmdletBinding()]
+param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $OpenCodeArgs)
+
+$hasModel = $false
+$hasAgent = $false
+foreach ($a in $OpenCodeArgs) {
+    if ($a -eq "-m" -or $a -eq "--model" -or $a -like "--model=*") { $hasModel = $true }
+    if ($a -eq "--agent" -or $a -like "--agent=*") { $hasAgent = $true }
+}
+
+if ($OpenCodeArgs -and $OpenCodeArgs.Count -gt 0 -and $OpenCodeArgs[0] -in @("run", "mini")) {
+    $sub = $OpenCodeArgs[0]
+    $rest = if ($OpenCodeArgs.Count -gt 1) { $OpenCodeArgs[1..($OpenCodeArgs.Count - 1)] } else { @() }
+    $extra = @()
+    if (-not $hasAgent) { $extra += @("--agent", "build") }
+    if (-not $hasModel) { $extra += @("--model", "omniroute/coder") }
+    & opencode $sub @extra @rest
+    exit $LASTEXITCODE
+}
+
+if (-not $OpenCodeArgs -or $OpenCodeArgs.Count -eq 0) {
+    & opencode mini --agent build --model omniroute/coder
+    exit $LASTEXITCODE
+}
+
+& opencode @OpenCodeArgs
+exit $LASTEXITCODE

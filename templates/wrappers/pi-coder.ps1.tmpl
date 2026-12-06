@@ -1,0 +1,4 @@
+[CmdletBinding()]
+param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $PiArgs)
+& pi --provider omniroute --model coder:medium @PiArgs
+exit $LASTEXITCODE

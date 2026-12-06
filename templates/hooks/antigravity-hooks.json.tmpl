@@ -1,0 +1,56 @@
+{
+  "PreInvocation": [
+    {
+      "command": "C:\\Windows\\System32\\cmd.exe /d /v:off /c \"if exist \"{{USER_HOME_JSON}}\\.gemini\\config\\hooks\\cockpit_rehydrate_after_compact.py\" (python \"{{USER_HOME_JSON}}\\.gemini\\config\\hooks\\cockpit_rehydrate_after_compact.py\" 2>nul || exit /b 0) else (echo {})\"",
+      "name": "cockpit-post-compact-rehydrate",
+      "timeoutMs": 7500
+    }
+  ],
+  "orca-status": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "C:\\Windows\\System32\\cmd.exe /d /v:off /c \"if exist \"{{USER_HOME_JSON}}\\.orca\\agent-hooks\\antigravity-pre-invocation.cmd\" (call \"{{USER_HOME_JSON}}\\.orca\\agent-hooks\\antigravity-pre-invocation.cmd\" 2>nul || exit /b 0) else (echo {})\"",
+        "timeout": 30
+      }
+    ],
+    "PostInvocation": [
+      {
+        "type": "command",
+        "command": "C:\\Windows\\System32\\cmd.exe /d /v:off /c \"if exist \"{{USER_HOME_JSON}}\\.orca\\agent-hooks\\antigravity-post-invocation.cmd\" (call \"{{USER_HOME_JSON}}\\.orca\\agent-hooks\\antigravity-post-invocation.cmd\" 2>nul || exit /b 0) else (echo {})\"",
+        "timeout": 30
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "C:\\Windows\\System32\\cmd.exe /d /v:off /c \"if exist \"{{USER_HOME_JSON}}\\.orca\\agent-hooks\\antigravity-stop.cmd\" (call \"{{USER_HOME_JSON}}\\.orca\\agent-hooks\\antigravity-stop.cmd\" 2>nul || exit /b 0) else (echo {})\"",
+        "timeout": 30
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "C:\\Windows\\System32\\cmd.exe /d /v:off /c \"if exist \"{{USER_HOME_JSON}}\\.orca\\agent-hooks\\antigravity-pre-tool-use.cmd\" (call \"{{USER_HOME_JSON}}\\.orca\\agent-hooks\\antigravity-pre-tool-use.cmd\" 2>nul || exit /b 0)\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "C:\\Windows\\System32\\cmd.exe /d /v:off /c \"if exist \"{{USER_HOME_JSON}}\\.orca\\agent-hooks\\antigravity-post-tool-use.cmd\" (call \"{{USER_HOME_JSON}}\\.orca\\agent-hooks\\antigravity-post-tool-use.cmd\" 2>nul || exit /b 0) else (echo {})\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

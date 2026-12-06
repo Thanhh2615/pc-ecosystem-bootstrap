@@ -1,0 +1,12 @@
+[safe]
+	directory = *
+[user]
+	name = {{GIT_USER_NAME}}
+	email = {{GIT_USER_EMAIL}}
+[core]
+	autocrlf = input
+	eol = lf
+	safecrlf = false
+	longpaths = true
+[credential "http://{{INTERNAL_GITLAB_HOST}}"]
+	provider = generic

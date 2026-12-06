@@ -1,0 +1,170 @@
+{
+  "version": 1,
+  "vaultRepository": "Thanhh2615/pc-ecosystem-vault",
+  "secretsVault": {
+    "archiveName": "secrets-vault.tar.gz.enc",
+    "maxExpectedRawMB": 80,
+    "items": [
+      {
+        "id": "cockpit-tools-core",
+        "source": "{{USER_HOME}}\\.cockpit_tools",
+        "archiveRel": "home/.cockpit_tools",
+        "include": [
+          "accounts",
+          "codex_accounts",
+          "trae_accounts",
+          "github_copilot_accounts",
+          "helpers",
+          "account_groups.sqlite",
+          "antigravity_accounts.sqlite",
+          "antigravity_wakeup_state.sqlite",
+          "checkin_history.sqlite",
+          "checkin_state.sqlite",
+          "codex_accounts.sqlite",
+          "codex_api_account_identity.sqlite",
+          "codex_reset_journal.sqlite",
+          "codex_wakeup_state.sqlite",
+          "github_copilot_accounts.sqlite",
+          "instance_registry.sqlite",
+          "mfa_vault.sqlite",
+          "mfa_vault.recovery.sqlite",
+          "provider_current_accounts.sqlite",
+          "switch_history.sqlite",
+          "trae_accounts.sqlite",
+          "wakeup_history.sqlite",
+          "wakeup_verification_state.sqlite",
+          "secure-account-storage.key",
+          "apikey_fun_vault.json",
+          "config.json",
+          "sync_settings.json",
+          "sync_from_omniroute.js",
+          "sync_to_omniroute.js",
+          "wakeup_tasks.json",
+          "wakeup_tasks.rules.json",
+          "codex_wakeup_tasks.rules.json"
+        ],
+        "exclude": [
+          "electron_runtime",
+          "backups",
+          "codex-temp-login",
+          "codex_native_api",
+          "proxy-engine",
+          "logs",
+          "cache",
+          "platform-quota-history*",
+          "codex_local_access_logs*",
+          "codex_session_usage*"
+        ]
+      },
+      {
+        "id": "omniroute-state",
+        "source": "{{USER_HOME}}\\.omniroute",
+        "archiveRel": "home/.omniroute",
+        "include": [".env", "storage.sqlite", "runtime-services.config.cjs", "cli-token-salt.json"]
+      },
+      {
+        "id": "9router-state",
+        "source": "{{APPDATA}}\\9router",
+        "archiveRel": "appdata/9router",
+        "include": ["db/data.sqlite", "model-catalog.json", "auth"]
+      },
+      {
+        "id": "opencode2api-configs",
+        "source": "{{USER_HOME}}\\.opencode2api",
+        "archiveRel": "home/.opencode2api",
+        "include": ["config.json", "auto_update_all.js", "hanami_guardian.js"]
+      },
+      {
+        "id": "fcc-state",
+        "source": "{{USER_HOME}}\\.fcc",
+        "archiveRel": "home/.fcc",
+        "include": [".env", "fcc.db", "codex-model-catalog.json"]
+      },
+      {
+        "id": "zen-proxy-state",
+        "source": "{{USER_HOME}}\\.zen-proxy",
+        "archiveRel": "home/.zen-proxy",
+        "include": ["zen-proxy.json", "models.json", "service.cjs", "agent-preamble.txt"]
+      },
+      {
+        "id": "kilo-proxy-state",
+        "source": "{{USER_HOME}}\\.kilo-proxy",
+        "archiveRel": "home/.kilo-proxy",
+        "include": ["config.json"]
+      },
+      {
+        "id": "multigravity-configs",
+        "source": "{{USER_HOME}}\\.multigravity",
+        "archiveRel": "home/.multigravity",
+        "include": [
+          "auto_switch_config.json",
+          "cf_tunnel.json",
+          "hub_node.json",
+          "model_preferences.json",
+          "workflow_templates.json"
+        ]
+      },
+      {
+        "id": "ai-ecosystem-proposals",
+        "source": "{{USER_HOME}}\\.ai-ecosystem\\proposals",
+        "archiveRel": "home/.ai-ecosystem/proposals",
+        "include": ["*"]
+      },
+      {
+        "id": "codex-configs",
+        "source": "{{USER_HOME}}\\.codex",
+        "archiveRel": "home/.codex",
+        "include": ["config.toml", "coder.config.toml", "backend-coder.config.toml", "frontend-coder.config.toml", "orchestrator.config.toml"]
+      }
+    ]
+  },
+  "portableAssets": {
+    "archiveName": "portable-assets.tar.gz.enc",
+    "maxExpectedRawMB": 1500,
+    "binaries": [
+      { "source": "{{USER_HOME}}\\.local\\bin\\mgy.exe", "archiveRel": "bin/mgy.exe" },
+      { "source": "{{USER_HOME}}\\.local\\bin\\omo.exe", "archiveRel": "bin/omo.exe" },
+      { "source": "{{USER_HOME}}\\.local\\bin\\fcc-server.exe", "archiveRel": "bin/fcc-server.exe" },
+      { "source": "{{USER_HOME}}\\.local\\bin\\fcc-desktop.exe", "archiveRel": "bin/fcc-desktop.exe" },
+      { "source": "{{USER_HOME}}\\.local\\bin\\fcc-doctor.exe", "archiveRel": "bin/fcc-doctor.exe" },
+      { "source": "{{USER_HOME}}\\.local\\bin\\fcc-agy.exe", "archiveRel": "bin/fcc-agy.exe" },
+      { "source": "{{USER_HOME}}\\.local\\bin\\fcc-claude.exe", "archiveRel": "bin/fcc-claude.exe" },
+      { "source": "{{USER_HOME}}\\.local\\bin\\fcc-codex.exe", "archiveRel": "bin/fcc-codex.exe" },
+      { "source": "{{USER_HOME}}\\.local\\bin\\fcc-dsh.exe", "archiveRel": "bin/fcc-dsh.exe" },
+      { "source": "{{USER_HOME}}\\.local\\bin\\fcc-hermes.exe", "archiveRel": "bin/fcc-hermes.exe" },
+      { "source": "{{USER_HOME}}\\.local\\bin\\fcc-opencode.exe", "archiveRel": "bin/fcc-opencode.exe" },
+      { "source": "{{USER_HOME}}\\.local\\bin\\fcc-pi.exe", "archiveRel": "bin/fcc-pi.exe" },
+      { "source": "{{USER_HOME}}\\.opencode2api\\opencode2api.exe", "archiveRel": "gateways/opencode2api.exe" },
+      { "source": "{{DATA_ROOT}}\\electron-project\\claude2api\\claude2api.exe", "archiveRel": "gateways/claude2api.exe" },
+      { "source": "{{DATA_ROOT}}\\electron-project\\Zcode2Api\\zcode2api.exe", "archiveRel": "gateways/zcode2api.exe" }
+    ],
+    "localProjects": [
+      { "name": "utilix", "source": "{{DATA_ROOT}}\\electron-project\\utilix", "archiveRel": "projects/utilix" },
+      { "name": "metagraph", "source": "{{DATA_ROOT}}\\electron-project\\metagraph", "archiveRel": "projects/metagraph" },
+      { "name": "anca-cockpit", "source": "{{DATA_ROOT}}\\orca-custom-extensions\\anca-cockpit", "archiveRel": "projects/anca-cockpit" },
+      { "name": "anca-hermes-cockpit", "source": "{{DATA_ROOT}}\\electron-project\\anca-hermes-cockpit", "archiveRel": "projects/anca-hermes-cockpit" },
+      { "name": "anca-mobile", "source": "{{DATA_ROOT}}\\electron-project\\anca-mobile", "archiveRel": "projects/anca-mobile" },
+      { "name": "hanami-project", "source": "{{DATA_ROOT}}\\electron-project\\hanami-project", "archiveRel": "projects/hanami-project" },
+      { "name": "hindsight-launchers", "source": "{{DATA_ROOT}}\\Vitech\\hindsight", "archiveRel": "projects/hindsight" }
+    ],
+    "globalProjectExcludes": [
+      "node_modules",
+      ".venv",
+      "venv",
+      "uv-cache",
+      "uv-bin",
+      "uv-tools",
+      "hf",
+      "pg0",
+      ".demo",
+      ".deploy",
+      "dist",
+      "build",
+      "out",
+      "release",
+      "cache",
+      "logs",
+      "tmp"
+    ]
+  }
+}

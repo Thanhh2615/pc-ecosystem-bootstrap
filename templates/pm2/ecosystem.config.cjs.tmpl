@@ -1,0 +1,147 @@
+module.exports = {
+  apps: [
+    {
+      name: "omniroute-local",
+      script: "{{APPDATA_JSON}}\\npm\\node_modules\\omniroute\\bin\\omniroute.mjs",
+      cwd: "{{USER_HOME_JSON}}\\.omniroute",
+      args: ["serve", "--port", "20130", "--no-open", "--no-tray", "--log"],
+      autorestart: true,
+      watch: false,
+      env: {
+        OMNIROUTE_API_KEY: process.env.OMNIROUTE_API_KEY,
+        DSH_OMNIROUTE_API_KEY: process.env.DSH_OMNIROUTE_API_KEY,
+        NINEROUTER_KEY: process.env.NINEROUTER_KEY
+      }
+    },
+    {
+      name: "9router",
+      script: "{{APPDATA_JSON}}\\npm\\node_modules\\9router\\app\\custom-server.js",
+      cwd: "{{APPDATA_JSON}}\\npm\\node_modules\\9router\\app",
+      node_args: ["--dns-result-order=ipv4first", "--max-old-space-size=6144"],
+      autorestart: true,
+      watch: false,
+      env: {
+        NINEROUTER_KEY: process.env.NINEROUTER_KEY,
+        ANTIGRAVITY_CSRF_TOKEN: process.env.ANTIGRAVITY_CSRF_TOKEN
+      }
+    },
+    {
+      name: "opencode2api-local",
+      script: "{{USER_HOME_JSON}}\\.opencode2api\\opencode2api.exe",
+      cwd: "{{USER_HOME_JSON}}\\.opencode2api",
+      args: ["-config", "{{USER_HOME_JSON}}\\.opencode2api\\config.json"],
+      interpreter: "none",
+      autorestart: true,
+      watch: false,
+      env: {
+        OMNIROUTE_API_KEY: process.env.OMNIROUTE_API_KEY,
+        DSH_OMNIROUTE_API_KEY: process.env.DSH_OMNIROUTE_API_KEY,
+        NINEROUTER_KEY: process.env.NINEROUTER_KEY
+      }
+    },
+    {
+      name: "zen-proxy",
+      script: "{{USER_HOME_JSON}}\\.zen-proxy\\service.cjs",
+      cwd: "{{USER_HOME_JSON}}\\.zen-proxy",
+      autorestart: true,
+      watch: false,
+      env: {
+        OMNIROUTE_API_KEY: process.env.OMNIROUTE_API_KEY,
+        DSH_OMNIROUTE_API_KEY: process.env.DSH_OMNIROUTE_API_KEY,
+        NINEROUTER_KEY: process.env.NINEROUTER_KEY
+      }
+    },
+    {
+      name: "claude2api",
+      script: "{{DATA_ROOT_JSON}}\\electron-project\\claude2api\\claude2api.exe",
+      cwd: "{{DATA_ROOT_JSON}}\\electron-project\\claude2api",
+      interpreter: "none",
+      autorestart: true,
+      watch: false,
+      env: {
+        NINEROUTER_KEY: process.env.NINEROUTER_KEY,
+        ANTIGRAVITY_CSRF_TOKEN: process.env.ANTIGRAVITY_CSRF_TOKEN
+      }
+    },
+    {
+      name: "zcode2api-local",
+      script: "{{DATA_ROOT_JSON}}\\electron-project\\Zcode2Api\\zcode2api.exe",
+      cwd: "{{DATA_ROOT_JSON}}\\electron-project\\Zcode2Api",
+      interpreter: "none",
+      autorestart: true,
+      watch: false,
+      env: {
+        NINEROUTER_KEY: process.env.NINEROUTER_KEY,
+        ANTIGRAVITY_CSRF_TOKEN: process.env.ANTIGRAVITY_CSRF_TOKEN
+      }
+    },
+    {
+      name: "kiloproxy-local",
+      script: "{{APPDATA_JSON}}\\Python\\Python314\\Scripts\\kilo-proxy.exe",
+      cwd: "{{DATA_ROOT_JSON}}\\electron-project\\KiloProxy",
+      args: ["proxy"],
+      interpreter: "none",
+      autorestart: true,
+      watch: false,
+      env: {
+        NINEROUTER_KEY: process.env.NINEROUTER_KEY,
+        ANTIGRAVITY_CSRF_TOKEN: process.env.ANTIGRAVITY_CSRF_TOKEN
+      }
+    },
+    {
+      name: "free-claude-code",
+      script: "{{USER_HOME_JSON}}\\.local\\bin\\fcc-server.exe",
+      cwd: "{{USER_HOME_JSON}}\\.fcc",
+      interpreter: "none",
+      autorestart: true,
+      watch: false,
+      env: {
+        OMNIROUTE_API_KEY: process.env.OMNIROUTE_API_KEY,
+        DSH_OMNIROUTE_API_KEY: process.env.DSH_OMNIROUTE_API_KEY,
+        NINEROUTER_KEY: process.env.NINEROUTER_KEY,
+        ANTIGRAVITY_CSRF_TOKEN: process.env.ANTIGRAVITY_CSRF_TOKEN
+      }
+    },
+    {
+      name: "hindsight-local",
+      script: "{{DATA_ROOT_JSON}}\\Vitech\\hindsight\\run.cjs",
+      cwd: "{{DATA_ROOT_JSON}}\\Vitech\\hindsight",
+      autorestart: true,
+      watch: false,
+      env: {
+        DSH_OMNIROUTE_API_KEY: process.env.DSH_OMNIROUTE_API_KEY,
+        NINEROUTER_KEY: process.env.NINEROUTER_KEY
+      }
+    },
+    {
+      name: "cockpit-port-sync",
+      script: "{{USER_HOME_JSON}}\\.cockpit_tools\\helpers\\sync_antigravity_port.js",
+      cwd: "{{USER_HOME_JSON}}\\.cockpit_tools\\helpers",
+      args: ["--daemon"],
+      autorestart: true,
+      watch: false
+    },
+    {
+      name: "pm2-services-updater",
+      script: "{{USER_HOME_JSON}}\\.opencode2api\\auto_update_all.js",
+      cwd: "{{LOCALAPPDATA_JSON}}\\Programs\\antigravity",
+      autorestart: true,
+      watch: false,
+      env: {
+        NINEROUTER_KEY: process.env.NINEROUTER_KEY,
+        ANTIGRAVITY_CSRF_TOKEN: process.env.ANTIGRAVITY_CSRF_TOKEN
+      }
+    },
+    {
+      name: "hanami-web-guardian",
+      script: "{{USER_HOME_JSON}}\\.opencode2api\\hanami_guardian.js",
+      cwd: "{{LOCALAPPDATA_JSON}}\\Programs\\antigravity",
+      autorestart: true,
+      watch: false,
+      env: {
+        NINEROUTER_KEY: process.env.NINEROUTER_KEY,
+        ANTIGRAVITY_CSRF_TOKEN: process.env.ANTIGRAVITY_CSRF_TOKEN
+      }
+    }
+  ]
+};

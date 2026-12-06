@@ -1,0 +1,5 @@
+[CmdletBinding()]
+param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $ClaudeArgs)
+$env:ANTHROPIC_BASE_URL = if ($env:ZEN_PROXY_URL) { $env:ZEN_PROXY_URL } else { "http://127.0.0.1:8787" }
+& "{{USER_HOME}}\.local\bin\claude.exe" @ClaudeArgs
+exit $LASTEXITCODE

@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "npm": [
+    "pnpm@12.18.0",
+    "yarn@1.22.22",
+    "pm2@7.0.4",
+    "pm2-windows-startup@1.0.3",
+    "@earendil-works/pi-coding-agent@1.5.2",
+    "@opencode/cli@2.0.24",
+    "omniroute@3.8.54",
+    "9router@0.5.112",
+    "@deepseek-ai/dsh@0.2.2-rc.1",
+    "@deepseek-harness-tui/dsh-tui@0.19.0",
+    "command-code@1.88.4"
+  ],
+  "bun": [
+    "@oh-my-pi/pi-coding-agent@18.20.3",
+    "@oh-my-pi/pi-natives@18.20.3",
+    "@oh-my-pi/pi-natives-win32-x64@18.20.3"
+  ],
+  "uvTools": [
+    "serena-agent",
+    "graphifyy",
+    "agent-reach",
+    "semgrep"
+  ],
+  "pip": [
+    "headroom-ai==0.39.1",
+    "kilo-proxy==1.1.1",
+    "frida==16.7.19",
+    "frida-tools==14.13.2",
+    "ast-grep-cli==0.45.3",
+    "mcp==1.30.0"
+  ],
+  "nativeInstallers": [
+    {
+      "name": "claude-code-cli",
+      "binary": "{{USER_HOME}}\\.local\\bin\\claude.exe",
+      "installCmd": "irm https://claude.ai/install.ps1 | iex",
+      "verifyCmd": "claude --version"
+    },
+    {
+      "name": "codeql-cli",
+      "binary": "{{DATA_ROOT}}\\tools\\codeql\\codeql.exe",
+      "releaseRepo": "github/codeql-cli-binaries",
+      "assetPattern": "codeql-win64.zip",
+      "verifyCmd": "codeql --version"
+    }
+  ]
+}

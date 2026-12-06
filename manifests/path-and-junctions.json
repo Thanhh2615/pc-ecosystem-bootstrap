@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "userPathEntries": [
+    "{{USER_HOME}}\\.bun\\bin",
+    "{{LOCALAPPDATA}}\\hermes\\bin",
+    "{{USER_HOME}}\\.local\\bin",
+    "{{LOCALAPPDATA}}\\agy\\bin",
+    "{{LOCALAPPDATA}}\\Programs\\OpenAI\\Codex\\bin",
+    "{{LOCALAPPDATA}}\\Programs\\Antigravity IDE\\bin",
+    "{{LOCALAPPDATA}}\\Programs\\Microsoft VS Code\\bin",
+    "{{APPDATA}}\\npm",
+    "{{LOCALAPPDATA}}\\Google\\Cloud SDK\\google-cloud-sdk\\bin",
+    "{{LOCALAPPDATA}}\\Programs\\Ollama",
+    "{{APPDATA}}\\Python\\Python314\\Scripts",
+    "{{LOCALAPPDATA}}\\Programs\\orca\\resources\\bin",
+    "{{LOCALAPPDATA}}\\Microsoft\\WinGet\\Links",
+    "{{DATA_ROOT}}\\tools\\codeql",
+    "{{USER_HOME}}\\.t3\\bin"
+  ],
+  "environmentVariables": {
+    "OLLAMA_MODELS": "{{DATA_ROOT}}\\ollama-models",
+    "PNPM_STORE_DIR": "{{DATA_ROOT}}\\.pnpm-store"
+  },
+  "junctions": [
+    {
+      "name": "hermes-appdata-junction",
+      "link": "{{LOCALAPPDATA}}\\hermes",
+      "target": "{{DATA_ROOT}}\\hermes",
+      "description": "Maps Hermes AppData home to DATA_ROOT\\hermes containing hermes-agent, plugins, desktop-plugins, and portable tools"
+    },
+    {
+      "name": "cockpit-antigravity-junction",
+      "link": "{{USER_HOME}}\\.antigravity_cockpit",
+      "target": "{{USER_HOME}}\\.cockpit_tools",
+      "description": "Compatibility NTFS junction linking .antigravity_cockpit to .cockpit_tools"
+    },
+    {
+      "name": "hindsight-pg0-junction",
+      "link": "{{USER_HOME}}\\.pg0",
+      "target": "{{DATA_ROOT}}\\Vitech\\hindsight\\pg0",
+      "description": "Embedded PostgreSQL data directory junction for Hindsight local memory service"
+    }
+  ]
+}

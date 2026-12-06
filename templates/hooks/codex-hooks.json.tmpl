@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "C:\\Windows\\System32\\cmd.exe /d /v:off /c \"if exist \"{{USER_HOME_JSON}}\\.orca\\agent-hooks\\codex-stop.cmd\" (call \"{{USER_HOME_JSON}}\\.orca\\agent-hooks\\codex-stop.cmd\" 2>nul || exit /b 0)\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

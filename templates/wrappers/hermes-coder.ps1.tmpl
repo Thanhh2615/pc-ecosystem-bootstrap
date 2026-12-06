@@ -1,0 +1,4 @@
+[CmdletBinding()]
+param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $HermesArgs)
+& hermes --provider omniroute -m coder @HermesArgs
+exit $LASTEXITCODE

@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "description": "Sanitized Codex worker role profiles disabling desktop node_repl in headless worker slices",
+  "profiles": {
+    "coder": { "nodeReplEnabled": false, "sandboxMode": "workspace-write" },
+    "backend-coder": { "nodeReplEnabled": false, "sandboxMode": "workspace-write" },
+    "frontend-coder": { "nodeReplEnabled": false, "sandboxMode": "workspace-write" },
+    "orchestrator": { "nodeReplEnabled": false, "sandboxMode": "workspace-write" }
+  }
+}

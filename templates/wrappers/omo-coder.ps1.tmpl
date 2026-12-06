@@ -1,0 +1,4 @@
+[CmdletBinding()]
+param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $OmoArgs)
+& "{{USER_HOME}}\.local\bin\omo.exe" --model omniroute/coder:medium @OmoArgs
+exit $LASTEXITCODE

@@ -1,0 +1,123 @@
+{
+  "version": 1,
+  "repositories": [
+    {
+      "name": "agent-skills",
+      "category": "personal-canonical",
+      "url": "https://github.com/Thanhh2615/agent-skills.git",
+      "dest": "{{DATA_ROOT}}\\electron-project\\agent-skills",
+      "required": true
+    },
+    {
+      "name": "anca",
+      "category": "personal-canonical",
+      "url": "https://github.com/Thanhh2615/anca.git",
+      "dest": "{{DATA_ROOT}}\\electron-project\\account-management",
+      "required": false
+    },
+    {
+      "name": "CustGrav",
+      "category": "personal-canonical",
+      "url": "https://github.com/Thanhh2615/CustGrav.git",
+      "dest": "{{DATA_ROOT}}\\electron-project\\antigravity-add-model",
+      "required": false
+    },
+    {
+      "name": "opencode2api",
+      "category": "personal-canonical",
+      "url": "https://github.com/Thanhh2615/opencode2api.git",
+      "dest": "{{DATA_ROOT}}\\electron-project\\opencode2api",
+      "required": true
+    },
+    {
+      "name": "datanoa",
+      "category": "personal-canonical",
+      "url": "https://github.com/Thanhh2615/datanoa.git",
+      "dest": "{{DATA_ROOT}}\\orca-custom-extensions\\datanoa",
+      "required": false
+    },
+    {
+      "name": "hermes-agent",
+      "category": "ai-harness-upstream",
+      "url": "https://github.com/NousResearch/hermes-agent.git",
+      "dest": "{{DATA_ROOT}}\\hermes\\hermes-agent",
+      "required": true
+    },
+    {
+      "name": "craft-anything",
+      "category": "mcp-stdio-tool",
+      "url": "https://github.com/storytold/craft-anything.git",
+      "dest": "{{USER_HOME}}\\.agents\\tools\\craft",
+      "required": true
+    },
+    {
+      "name": "rea",
+      "category": "mcp-stdio-tool",
+      "url": "https://github.com/morluto/rea.git",
+      "dest": "{{USER_HOME}}\\.agents\\tools\\rea",
+      "required": true
+    },
+    {
+      "name": "claude2api",
+      "category": "ai-gateway-upstream",
+      "url": "https://github.com/basketikun/claude2api.git",
+      "dest": "{{DATA_ROOT}}\\electron-project\\claude2api",
+      "required": false
+    },
+    {
+      "name": "Zcode2Api",
+      "category": "ai-gateway-upstream",
+      "url": "https://github.com/D3-vin/Zcode2Api.git",
+      "dest": "{{DATA_ROOT}}\\electron-project\\Zcode2Api",
+      "required": false
+    },
+    {
+      "name": "KiloProxy",
+      "category": "ai-gateway-upstream",
+      "url": "https://github.com/notlousybook/KiloProxy.git",
+      "dest": "{{DATA_ROOT}}\\electron-project\\KiloProxy",
+      "required": false
+    },
+    {
+      "name": "trae2api-hub",
+      "category": "ai-gateway-upstream",
+      "url": "https://github.com/shuishuipingan/trae2api-hub.git",
+      "dest": "{{DATA_ROOT}}\\electron-project\\trae2api-hub",
+      "required": false
+    },
+    {
+      "name": "MoonAGY",
+      "category": "ai-gateway-upstream",
+      "url": "https://github.com/tatv-dev/MoonAGY.git",
+      "dest": "{{DATA_ROOT}}\\electron-project\\MoonAGY",
+      "required": false
+    },
+    {
+      "name": "pi-freeflow",
+      "category": "ai-harness-upstream",
+      "url": "https://github.com/trefeon/pi-freeflow.git",
+      "dest": "{{DATA_ROOT}}\\electron-project\\pi-freeflow",
+      "required": false
+    },
+    {
+      "name": "orca-autocomplete",
+      "category": "orca-extension",
+      "url": "https://github.com/actus7/orca-autocomplete.git",
+      "dest": "{{DATA_ROOT}}\\orca-custom-extensions\\orca-autocomplete",
+      "required": false
+    },
+    {
+      "name": "g1-acq",
+      "category": "orca-extension",
+      "url": "https://github.com/crhywun/g1-acq.git",
+      "dest": "{{DATA_ROOT}}\\orca-custom-extensions\\g1-acq",
+      "required": false
+    }
+  ],
+  "skillSources": [
+    "https://github.com/mattpocock/skills.git",
+    "https://github.com/trailofbits/skills.git",
+    "https://github.com/obra/superpowers.git",
+    "https://github.com/affaan-m/ECC.git"
+  ]
+}

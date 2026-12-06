@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "revision": 2,
+  "roles": {
+    "coder": {
+      "model": "coder",
+      "thinking": "medium"
+    },
+    "backend-coder": {
+      "model": "backend-coder",
+      "thinking": "high"
+    },
+    "frontend-coder": {
+      "model": "frontend-coder",
+      "thinking": "low"
+    },
+    "debugger": {
+      "model": "debugger",
+      "thinking": "high"
+    },
+    "explorer": {
+      "model": "utility",
+      "thinking": "low"
+    }
+  }
+}

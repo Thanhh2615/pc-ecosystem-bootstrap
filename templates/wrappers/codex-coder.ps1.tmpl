@@ -1,0 +1,4 @@
+[CmdletBinding()]
+param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $CodexArgs)
+& codex -p coder @CodexArgs
+exit $LASTEXITCODE
