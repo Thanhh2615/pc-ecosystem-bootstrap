@@ -7,7 +7,7 @@ param(
 )
 
 $ErrorActionPreference = 'SilentlyContinue'
-[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
 
 $UserHome = $env:USERPROFILE.TrimEnd('\', '/')
 $LocalAppData = $env:LOCALAPPDATA.TrimEnd('\', '/')

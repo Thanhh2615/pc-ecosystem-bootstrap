@@ -8,7 +8,10 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+[Console]::InputEncoding = $Utf8NoBom
+[Console]::OutputEncoding = $Utf8NoBom
+$OutputEncoding = $Utf8NoBom
 
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 $VaultSpecPath = Join-Path $RepoRoot "manifests\vault-spec.json"
@@ -190,6 +193,38 @@ function Copy-Or-MeasureFilteredTree {
         }
     }
     return $stats
+}
+
+function Invoke-VaultCryptoWithPassphrase {
+    param(
+        [string]$CryptoCliPath,
+        [string[]]$CliArgs,
+        [string]$Passphrase
+    )
+    $nodeCmd = (Get-Command node -ErrorAction Stop).Source
+    $quoted = @($CryptoCliPath) + $CliArgs | ForEach-Object {
+        '"' + ($_ -replace '(\\*)"', '$1$1\"' -replace '(\\+)$', '$1$1') + '"'
+    }
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = $nodeCmd
+    $psi.Arguments = ($quoted -join ' ')
+    $psi.UseShellExecute = $false
+    $psi.RedirectStandardInput = $true
+    $psi.RedirectStandardOutput = $false
+    $psi.RedirectStandardError = $false
+
+    $bytes = $Utf8NoBom.GetBytes($Passphrase)
+    $proc = [System.Diagnostics.Process]::Start($psi)
+    try {
+        $proc.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length)
+        $proc.StandardInput.BaseStream.Flush()
+        $proc.StandardInput.BaseStream.Close()
+        $proc.WaitForExit()
+        return $proc.ExitCode
+    } finally {
+        if ($null -ne $bytes -and $bytes.Length -gt 0) { [Array]::Clear($bytes, 0, $bytes.Length) }
+        $proc.Dispose()
+    }
 }
 
 $AutoCreatedOutDir = $false
@@ -412,7 +447,6 @@ try {
         portableBreakdown = $portableBreakdown
     }
 
-    $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
     if ($RefreshManifests -and (-not $DryRun)) {
         $extManifestPath = Join-Path $RepoRoot "manifests\ide-extensions.json"
         if (Test-Path -LiteralPath $extManifestPath) {
@@ -455,15 +489,25 @@ try {
             }
         }
 
-        Write-Host "[1/2] Dang nen & ma hoa $($VaultSpec.secretsVault.archiveName)..." -ForegroundColor Cyan
-        $plainPass | & node $CryptoCli encrypt --in $StageSecretsDir --out $SecretsEnc --passphrase-stdin
-        if ($LASTEXITCODE -ne 0) { $plainPass = $null; throw "Failed to encrypt secrets-vault" }
+        try {
+            Write-Host "[1/2] Dang nen & ma hoa $($VaultSpec.secretsVault.archiveName)..." -ForegroundColor Cyan
+            $encSecExit = Invoke-VaultCryptoWithPassphrase -CryptoCliPath $CryptoCli -CliArgs @("encrypt", "--in", $StageSecretsDir, "--out", $SecretsEnc, "--passphrase-stdin") -Passphrase $plainPass
+            if ($encSecExit -ne 0) { throw "Failed to encrypt secrets-vault (exit $encSecExit)" }
 
-        Write-Host "[2/2] Dang nen & ma hoa $($VaultSpec.portableAssets.archiveName) (co the mat ~15-30s)..." -ForegroundColor Cyan
-        $plainPass | & node $CryptoCli encrypt --in $StagePortableDir --out $PortableEnc --passphrase-stdin
-        $encExit = $LASTEXITCODE
-        $plainPass = $null
-        if ($encExit -ne 0) { throw "Failed to encrypt portable-assets" }
+            Write-Host "[1/2] Dang tu kiem chung giai ma $($VaultSpec.secretsVault.archiveName)..." -ForegroundColor DarkCyan
+            $vSec = Invoke-VaultCryptoWithPassphrase -CryptoCliPath $CryptoCli -CliArgs @("verify", "--in", $SecretsEnc, "--passphrase-stdin") -Passphrase $plainPass
+            if ($vSec -ne 0) { throw "Post-encrypt self-verify FAILED for secrets-vault (exit $vSec)" }
+
+            Write-Host "[2/2] Dang nen & ma hoa $($VaultSpec.portableAssets.archiveName) (co the mat ~15-30s)..." -ForegroundColor Cyan
+            $encPortExit = Invoke-VaultCryptoWithPassphrase -CryptoCliPath $CryptoCli -CliArgs @("encrypt", "--in", $StagePortableDir, "--out", $PortableEnc, "--passphrase-stdin") -Passphrase $plainPass
+            if ($encPortExit -ne 0) { throw "Failed to encrypt portable-assets (exit $encPortExit)" }
+
+            Write-Host "[2/2] Dang tu kiem chung giai ma $($VaultSpec.portableAssets.archiveName)..." -ForegroundColor DarkCyan
+            $vPort = Invoke-VaultCryptoWithPassphrase -CryptoCliPath $CryptoCli -CliArgs @("verify", "--in", $PortableEnc, "--passphrase-stdin") -Passphrase $plainPass
+            if ($vPort -ne 0) { throw "Post-encrypt self-verify FAILED for portable-assets (exit $vPort)" }
+        } finally {
+            $plainPass = $null
+        }
 
         $shaSecrets = (Get-FileHash -LiteralPath $SecretsEnc -Algorithm SHA256).Hash.ToLowerInvariant()
         $shaPortable = (Get-FileHash -LiteralPath $PortableEnc -Algorithm SHA256).Hash.ToLowerInvariant()

@@ -2,45 +2,75 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import {
   decryptBuffer,
   packEncryptedDirectory,
   unpackEncryptedDirectory
 } from './lib/crypto-core.mjs';
 
+const B64_START = '__PCEV_B64_START__:';
+const B64_END = ':__PCEV_B64_END__';
+
+export function normalizeStdinPassphrase(raw) {
+  return String(raw ?? '').replace(/^\uFEFF/, '').replace(/\r?\n$/, '');
+}
+
+export function extractFramedPassphrase(rawStdout) {
+  const text = String(rawStdout ?? '');
+  const startMarkerIdx = text.lastIndexOf(B64_START);
+  if (startMarkerIdx === -1) {
+    throw new Error('Interactive passphrase reader returned malformed output (missing frame markers)');
+  }
+  const payloadStart = startMarkerIdx + B64_START.length;
+  const endMarkerIdx = text.indexOf(B64_END, payloadStart);
+  if (endMarkerIdx === -1) {
+    throw new Error('Interactive passphrase reader returned malformed output (missing frame markers)');
+  }
+  const b64 = text.slice(payloadStart, endMarkerIdx).replace(/\s+/g, '');
+  if (!b64 || b64.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(b64)) {
+    throw new Error('Interactive passphrase reader returned malformed Base64 payload');
+  }
+  return Buffer.from(b64, 'base64').toString('utf8').replace(/^\uFEFF/, '');
+}
+
 function readPassphraseInteractive(confirmPrompt = false) {
-  const psScript = confirmPrompt
-    ? `
-      $p1 = Read-Host -Prompt 'Enter Vault Passphrase (min 12 chars, hidden)' -AsSecureString;
-      $p2 = Read-Host -Prompt 'Confirm Vault Passphrase' -AsSecureString;
-      $b1 = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($p1);
-      $b2 = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($p2);
-      try {
-        $s1 = [Runtime.InteropServices.Marshal]::PtrToStringUni($b1);
+  const promptLabel = confirmPrompt
+    ? 'Enter Vault Passphrase (min 12 chars, hidden): '
+    : 'Enter Vault Passphrase (hidden): ';
+  const psScript = `
+    $utf8 = New-Object System.Text.UTF8Encoding($false);
+    [Console]::Error.Write('${promptLabel}');
+    $p1 = Read-Host -AsSecureString;
+    $b1 = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($p1);
+    $b2 = [IntPtr]::Zero;
+    $bytes = $null;
+    try {
+      $s1 = [Runtime.InteropServices.Marshal]::PtrToStringUni($b1);
+      ${confirmPrompt ? `
+        [Console]::Error.Write('Confirm Vault Passphrase: ');
+        $p2 = Read-Host -AsSecureString;
+        $b2 = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($p2);
         $s2 = [Runtime.InteropServices.Marshal]::PtrToStringUni($b2);
         if ($s1 -cne $s2) { Write-Error 'Passphrases do not match'; exit 3 }
-        [Console]::OutputEncoding = [Text.Encoding]::UTF8;
-        Write-Output $s1
-      } finally {
-        [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b1);
-        [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b2);
-      }
-    `
-    : `
-      $p1 = Read-Host -Prompt 'Enter Vault Passphrase (hidden)' -AsSecureString;
-      $b1 = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($p1);
-      try {
-        [Console]::OutputEncoding = [Text.Encoding]::UTF8;
-        Write-Output ([Runtime.InteropServices.Marshal]::PtrToStringUni($b1))
-      } finally {
-        [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b1);
-      }
-    `;
+      ` : ''}
+      $bytes = $utf8.GetBytes($s1);
+      $b64 = [Convert]::ToBase64String($bytes);
+      $frame = $utf8.GetBytes('${B64_START}' + $b64 + '${B64_END}');
+      $stdout = [Console]::OpenStandardOutput();
+      $stdout.Write($frame, 0, $frame.Length);
+      $stdout.Flush();
+    } finally {
+      if ($null -ne $bytes -and $bytes.Length -gt 0) { [Array]::Clear($bytes, 0, $bytes.Length) }
+      [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b1);
+      if ($b2 -ne [IntPtr]::Zero) { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b2) }
+    }
+  `;
 
-  return execFileSync('powershell', ['-NoProfile', '-Command', psScript], {
-    stdio: ['inherit', 'pipe', 'inherit'],
-    encoding: 'utf8'
-  }).replace(/\r?\n$/, '');
+  const rawBuf = execFileSync('powershell', ['-NoProfile', '-Command', psScript], {
+    stdio: ['inherit', 'pipe', 'inherit']
+  });
+  return extractFramedPassphrase(rawBuf.toString('utf8'));
 }
 
 function parseCliArgs(argv) {
@@ -69,7 +99,7 @@ async function main() {
   }
 
   const passphrase = opts.passphraseStdin
-    ? fs.readFileSync(0, 'utf8').replace(/\r?\n$/, '')
+    ? normalizeStdinPassphrase(fs.readFileSync(0, 'utf8'))
     : readPassphraseInteractive(opts.action === 'encrypt');
 
   if (opts.action === 'encrypt') {
@@ -93,7 +123,10 @@ async function main() {
   console.log(JSON.stringify({ status: 'OK', action: 'verify', decryptedBytes: len }, null, 2));
 }
 
-main().catch((err) => {
-  console.error(`[vault-crypto] [ERROR] ${err.code || 'ERR_VAULT'}: ${err.message}`);
-  process.exit(1);
-});
+const isEntrypoint = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isEntrypoint) {
+  main().catch((err) => {
+    console.error(`[vault-crypto] [ERROR] ${err.code || 'ERR_VAULT'}: ${err.message}`);
+    process.exit(1);
+  });
+}
