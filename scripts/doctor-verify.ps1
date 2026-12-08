@@ -93,8 +93,12 @@ $l5 = @(
 
 $l6 = @(
     (Test-PathPresent "cockpit-tools-state" "$UserHome\.cockpit_tools"),
+    (Test-PathPresent "cockpit-accounts-index" "$UserHome\.cockpit_tools\accounts.json"),
+    (Test-PathPresent "cockpit-codex-index" "$UserHome\.cockpit_tools\codex_accounts.json"),
     (Test-PathPresent "omniroute-state" "$UserHome\.omniroute"),
+    (Test-PathPresent "omniroute-sqlite" "$UserHome\.omniroute\storage.sqlite"),
     (Test-PathPresent "9router-state" "$AppDataRoaming\9router"),
+    (Test-PathPresent "anca-state" "$AppDataRoaming\anca\database.sqlite"),
     (Test-PathPresent "fcc-state" "$UserHome\.fcc"),
     (Test-PathPresent "local-proj-utilix" "$CleanDataRoot\electron-project\utilix"),
     (Test-PathPresent "local-proj-metagraph" "$CleanDataRoot\electron-project\metagraph"),

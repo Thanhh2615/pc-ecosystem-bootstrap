@@ -75,10 +75,20 @@ description: Clone personal/gateway repositories, authenticate GitHub CLI, decry
 5. **Phân bổ trọn vẹn dữ liệu đã giải mã (DBs, Binaries `*2api.exe`, Hermes Plugins & 7 Dự án Local) trước khi xoá `$unpackRoot`:**
    ```powershell
    try {
-       # 1. Bung Secrets & SQLite States (home/*, appdata/*, dataroot/* cho claude2api & Zcode2Api)
+       # 1. Bung Secrets & SQLite States (Cockpit accounts/indices/key, WAL-slimmed OmniRoute & 9Router, Codex/Gemini auth, Anca, claude2api, Zcode2Api)
        if (Test-Path "$unpackRoot\secrets\home") { Copy-Item "$unpackRoot\secrets\home\*" $prof.userHome -Recurse -Force }
        if (Test-Path "$unpackRoot\secrets\appdata") { Copy-Item "$unpackRoot\secrets\appdata\*" $prof.roamingAppData -Recurse -Force }
        if (Test-Path "$unpackRoot\secrets\dataroot") { Copy-Item "$unpackRoot\secrets\dataroot\*" "$($prof.dataRoot)\" -Recurse -Force }
+
+       # 1b. Boc lai khoa DPAPI Chromium OSCrypt (v10) cho Anca theo Windows profile may moi va xoa khoa tam
+       $vaultSpec = Get-Content "manifests/vault-spec.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+       foreach ($exp in @($vaultSpec.secretsVault.dpapiOscryptExports)) {
+           $appDir = Join-Path $prof.roamingAppData $exp.targetAppDataRel
+           if (Test-Path -LiteralPath $appDir) {
+               & powershell -NoProfile -ExecutionPolicy Bypass -File "scripts/dpapi-oscrypt.ps1" -Action Rewrap -AppDataDir $appDir -SkipIfMissing
+               if ($LASTEXITCODE -ne 0) { throw "DPAPI OSCrypt rewrap failed for $($exp.targetAppDataRel)" }
+           }
+       }
 
        # 2. Bung toàn bộ Custom Binaries (mgy, omo, 14 fcc-*.exe, fcc-update*, opencode2api.exe, claude2api.exe, zcode2api.exe)
        if (Test-Path "$unpackRoot\portable\bin") {
@@ -103,7 +113,6 @@ description: Clone personal/gateway repositories, authenticate GitHub CLI, decry
        }
 
        # 4. Bung 7 Dự án Local nội bộ
-       $vaultSpec = Get-Content "manifests/vault-spec.json" -Raw -Encoding UTF8 | ConvertFrom-Json
        foreach ($proj in $vaultSpec.portableAssets.localProjects) {
            $srcProj = Join-Path "$unpackRoot\portable" ($proj.archiveRel -replace '/', '\')
            $destProj = $proj.source.Replace("{{DATA_ROOT}}", $prof.dataRoot).Replace("{{USER_HOME}}", $prof.userHome)
@@ -130,14 +139,26 @@ description: Clone personal/gateway repositories, authenticate GitHub CLI, decry
 
 ```powershell
 $prof = Get-Content ".local-state/machine-profile.json" -Raw -Encoding UTF8 | ConvertFrom-Json
-if (Get-Command sqlite3 -ErrorAction SilentlyContinue) {
-    foreach ($db in @("$($prof.userHome)\.omniroute\storage.sqlite", "$($prof.userHome)\.cockpit_tools\antigravity_accounts.sqlite")) {
-        if (Test-Path $db) {
-            $chk = & sqlite3 $db "PRAGMA integrity_check;"
-            if ($chk -ne "ok") { throw "SQLite integrity check failed for $db : $chk" }
-            Write-Host "[SQLite OK] $db"
-        }
+$dbChecks = @(
+    "$($prof.userHome)\.omniroute\storage.sqlite",
+    "$($prof.userHome)\.cockpit_tools\antigravity_accounts.sqlite",
+    "$($prof.userHome)\.cockpit_tools\codex_accounts.sqlite",
+    "$($prof.roamingAppData)\9router\db\data.sqlite",
+    "$($prof.roamingAppData)\anca\database.sqlite"
+)
+foreach ($db in $dbChecks) {
+    if (-not (Test-Path -LiteralPath $db)) { continue }
+    if (Get-Command sqlite3 -ErrorAction SilentlyContinue) {
+        $chk = & sqlite3 $db "PRAGMA integrity_check;"
+        if ($chk -ne "ok") { throw "SQLite integrity check failed for $db : $chk" }
+    } elseif (Get-Command python -ErrorAction SilentlyContinue) {
+        $chk = & python -c "import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); print(c.execute('PRAGMA integrity_check;').fetchone()[0])" $db
+        if ($chk -ne "ok") { throw "Python SQLite integrity check failed for $db : $chk" }
     }
+    Write-Host "[SQLite OK] $db"
+}
+if (Test-Path -LiteralPath "$($prof.roamingAppData)\anca\.portable-oscrypt-key.bin") {
+    throw "Portable OSCrypt key still exists after Rewrap; aborting for safety"
 }
 ```
 

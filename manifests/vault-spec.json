@@ -4,6 +4,14 @@
   "secretsVault": {
     "archiveName": "secrets-vault.tar.gz.enc",
     "maxExpectedRawMB": 80,
+    "dpapiOscryptExports": [
+      {
+        "id": "anca-oscrypt",
+        "sourceLocalState": "{{APPDATA}}\\anca\\Local State",
+        "archiveRelKey": "appdata/anca/.portable-oscrypt-key.bin",
+        "targetAppDataRel": "anca"
+      }
+    ],
     "items": [
       {
         "id": "cockpit-tools-core",
@@ -15,23 +23,50 @@
           "trae_accounts",
           "github_copilot_accounts",
           "helpers",
+          "codex_remote_services",
+          "instances",
+          "codex_key_budgets",
+          "codex_pelican",
+          "chatgpt-plan",
+          "claude_desktop_login",
+          "accounts.json",
+          "codex_accounts.json",
+          "trae_accounts.json",
+          "github_copilot_accounts.json",
+          "current_account.json",
+          "antigravity_legacy_instances.json",
+          "apikey_fun_vault.recovery.json",
+          "codex_account_groups.json",
+          "codex_api_service_speed.json",
+          "codex_history_reasoning_sanitize.json",
+          "codex_instances.json",
+          "codex_local_access.json",
+          "codex_model_providers.json",
+          "codex_reset_automation.json",
+          "codex_reset_rules.json",
+          "codex-client-models.cache.json",
+          "codex-official-client-identity.txt",
+          "instances.json",
+          "server.json",
+          "sponsor_route_sync_state.json",
+          "tray_layout.json",
+          "ui_preferences.json",
+          "user_memory.json",
+          "workbuddy_auto_checkin_config.json",
+          "workbuddy_auto_checkin_config.rules.json",
           "account_groups.sqlite",
           "antigravity_accounts.sqlite",
           "antigravity_wakeup_state.sqlite",
-          "checkin_history.sqlite",
           "checkin_state.sqlite",
           "codex_accounts.sqlite",
           "codex_api_account_identity.sqlite",
-          "codex_reset_journal.sqlite",
           "codex_wakeup_state.sqlite",
           "github_copilot_accounts.sqlite",
           "instance_registry.sqlite",
           "mfa_vault.sqlite",
           "mfa_vault.recovery.sqlite",
           "provider_current_accounts.sqlite",
-          "switch_history.sqlite",
           "trae_accounts.sqlite",
-          "wakeup_history.sqlite",
           "wakeup_verification_state.sqlite",
           "secure-account-storage.key",
           "apikey_fun_vault.json",
@@ -45,6 +80,10 @@
           "wakeup_tasks.rules.json",
           "codex_wakeup_tasks.rules.json"
         ],
+        "latestFiles": [
+          { "dir": "backups", "pattern": "cockpit_auto_backup_full_*.zip" },
+          { "dir": "backups", "pattern": "cockpit_auto_backup_full_*.json" }
+        ],
         "exclude": [
           "electron_runtime",
           "backups",
@@ -55,20 +94,123 @@
           "cache",
           "platform-quota-history*",
           "codex_local_access_logs*",
-          "codex_session_usage*"
+          "codex_session_usage*",
+          "*.lock",
+          "*-wal",
+          "*-shm"
         ]
       },
       {
         "id": "omniroute-state",
         "source": "{{USER_HOME}}\\.omniroute",
         "archiveRel": "home/.omniroute",
-        "include": [".env", "storage.sqlite", "runtime-services.config.cjs", "cli-token-salt.json"]
+        "include": [
+          ".env",
+          "backup-schedule.json",
+          "runtime-services.config.cjs",
+          "cli-token-salt.json"
+        ],
+        "sqliteSlimBackups": [
+          {
+            "file": "storage.sqlite",
+            "estimatedSlimMB": 2,
+            "pruneTables": [
+              "quota_snapshots",
+              "usage_history",
+              "job_runs",
+              "conversation_turn_nodes",
+              "compression_engine_breakdown",
+              "compression_run_telemetry",
+              "xp_audit_log",
+              "compression_analytics",
+              "api_key_quota_counters",
+              "request_cost_ledger",
+              "proxy_logs",
+              "call_logs",
+              "compression_cache_stats",
+              "agentic_conversations",
+              "domain_cost_history",
+              "audit_log",
+              "provider_quota_reset_events",
+              "proxy_payload_traffic",
+              "cache_metrics",
+              "agent_sessions",
+              "domain_circuit_breakers",
+              "leaderboard",
+              "xp_action_counts",
+              "user_badges",
+              "user_levels"
+            ],
+            "pruneKv": [
+              { "table": "key_value", "column": "namespace", "value": "gemini_thought_signatures" },
+              { "table": "key_value", "column": "namespace", "value": "providerLimitsCache" },
+              { "table": "key_value", "column": "namespace", "value": "discoveryState" }
+            ]
+          }
+        ]
       },
       {
         "id": "9router-state",
         "source": "{{APPDATA}}\\9router",
         "archiveRel": "appdata/9router",
-        "include": ["db/data.sqlite", "model-catalog.json", "auth"]
+        "include": ["jwt-secret", "machine-id", "model-catalog.json", "auth", "headroom"],
+        "sqliteSlimBackups": [
+          {
+            "file": "db/data.sqlite",
+            "estimatedSlimMB": 1,
+            "pruneTables": ["usageHistory", "usageDaily", "requestDetails"],
+            "pruneKv": [
+              { "table": "kv", "column": "scope", "value": "gemini_thought_signatures" }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "anca-state",
+        "source": "{{APPDATA}}\\anca",
+        "archiveRel": "appdata/anca",
+        "skipLockedFiles": true,
+        "criticalIncludes": ["database.sqlite", "Local State", "vault", "browser-sessions.enc", "ai"],
+        "include": [
+          "database.sqlite",
+          "Local State",
+          "Preferences",
+          "browser-sessions.enc",
+          "account-sync-schedule.json",
+          "quota-notifications.json",
+          "quota-polling.json",
+          "tray-panel.json",
+          "vault",
+          "ai",
+          "integrations",
+          "omo-hybrid",
+          "backups",
+          "Local Storage",
+          "Session Storage",
+          "IndexedDB",
+          "Network",
+          "Partitions"
+        ],
+        "exclude": [
+          "Cache",
+          "Code Cache",
+          "GPUCache",
+          "DawnGraphiteCache",
+          "DawnWebGPUCache",
+          "CacheStorage",
+          "ScriptCache",
+          "blob_storage",
+          "Crashpad",
+          "Service Worker",
+          "*.bak-*",
+          "lockfile",
+          "LOCK",
+          "DevToolsActivePort",
+          "*-wal",
+          "*-shm",
+          "*.lock",
+          "*.tmp-*"
+        ]
       },
       {
         "id": "opencode2api-configs",
@@ -128,7 +270,32 @@
         "id": "codex-configs",
         "source": "{{USER_HOME}}\\.codex",
         "archiveRel": "home/.codex",
-        "include": ["config.toml", "coder.config.toml", "backend-coder.config.toml", "frontend-coder.config.toml", "orchestrator.config.toml"]
+        "include": [
+          "auth.json",
+          ".cockpit_codex_auth.json",
+          ".cockpit_api_takeover.json",
+          "config.toml",
+          "critical.config.toml",
+          "coder.config.toml",
+          "backend-coder.config.toml",
+          "frontend-coder.config.toml",
+          "orchestrator.config.toml",
+          "cockpit-model-catalog.json",
+          "cockpit-model-catalog.meta.json",
+          "omniroute-worker-models.json"
+        ]
+      },
+      {
+        "id": "gemini-auth",
+        "source": "{{USER_HOME}}\\.gemini",
+        "archiveRel": "home/.gemini",
+        "include": [
+          "oauth_creds.json",
+          "google_accounts.json",
+          "projects.json",
+          "config/config.json",
+          "config/credit_card_tracker_config.json"
+        ]
       }
     ]
   },
