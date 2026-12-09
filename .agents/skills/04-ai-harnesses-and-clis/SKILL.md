@@ -27,6 +27,13 @@ description: Install all AI coding harnesses, global CLIs, Hermes Agent (+ NTFS 
        & uv tool install $tool --force
    }
 
+   # 3b. Go Tools (gopls cho Serena LSP)
+   if (Get-Command go -ErrorAction SilentlyContinue) {
+       foreach ($goPkg in @($globals.go)) {
+           if ($goPkg) { & go install $goPkg }
+       }
+   }
+
    # 4. Python CLI Packages (headroom-ai, kilo-proxy, frida, frida-tools, ast-grep-cli, mcp)
    & python -m pip install --user --upgrade @($globals.pip)
    ```
@@ -108,7 +115,7 @@ description: Install all AI coding harnesses, global CLIs, Hermes Agent (+ NTFS 
 
 Xác minh các binary điều phối AI và wrappers đã sẵn sàng thực thi:
 ```powershell
-foreach ($cmd in @("omp", "pi", "opencode", "omniroute", "pm2", "serena", "semgrep")) {
+foreach ($cmd in @("omp", "pi", "opencode", "omniroute", "pm2", "serena", "semgrep", "gopls", "grep")) {
     $c = Get-Command $cmd -ErrorAction SilentlyContinue
     if (-not $c) { throw "Missing AI CLI after Phase 04: $cmd" }
     Write-Host "[OK] $cmd -> $($c.Source)"

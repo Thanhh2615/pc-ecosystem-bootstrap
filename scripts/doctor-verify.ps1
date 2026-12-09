@@ -66,8 +66,8 @@ function Summarize-Layer([object[]]$Checks) {
     }
 }
 
-$l1 = @("git", "node", "npm", "pnpm", "bun", "python", "uv", "pwsh", "dotnet") | ForEach-Object { Test-CommandPresent $_ }
-$l2 = @("docker", "kubectl", "helm", "k9s", "gh", "glab", "rg", "jq", "fd", "agy", "orca", "code") | ForEach-Object { Test-CommandPresent $_ }
+$l1 = @("git", "node", "npm", "pnpm", "bun", "python", "uv", "go", "gopls", "pwsh", "dotnet") | ForEach-Object { Test-CommandPresent $_ }
+$l2 = @("docker", "kubectl", "helm", "k9s", "gh", "glab", "rg", "grep", "jq", "fd", "agy", "orca", "code") | ForEach-Object { Test-CommandPresent $_ }
 $l3 = @("claude", "omp", "pi", "opencode", "mgy", "omo", "serena", "semgrep", "fcc-server", "pm2") | ForEach-Object { Test-CommandPresent $_ }
 $l3 += ,(Test-PathPresent "hermes-home" "$CleanDataRoot\hermes\hermes-agent")
 $l3 += ,(Test-PathPresent "codex-coder-shim" "$UserHome\.local\bin\codex-coder.ps1")

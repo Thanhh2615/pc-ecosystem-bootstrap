@@ -155,4 +155,16 @@ test('doctor-verify.ps1 outputs strictly PASS/WARN/FAIL and all SKILL.md files p
   const copyClaudeIdx = skill07.indexOf('claude2api.exe');
   const finallyRemoveIdx = skill07.indexOf('Remove-Item -LiteralPath $unpackRoot');
   assert.ok(copyClaudeIdx > 0 && copyClaudeIdx < finallyRemoveIdx, 'claude2api.exe must be copied BEFORE $unpackRoot is deleted');
+
+  const doctorPs1 = fs.readFileSync(doctorScript, 'utf8');
+  assert.equal(/"go"\s*,\s*"gopls"/.test(doctorPs1), true, 'doctor-verify.ps1 Layer 1 must check go and gopls');
+  assert.equal(doctorPs1.includes('"grep"'), true, 'doctor-verify.ps1 Layer 2 must check grep');
+
+  const skill02 = fs.readFileSync(path.join(skillsDir, '02-core-runtimes-toolchains', 'SKILL.md'), 'utf8');
+  assert.equal(skill02.includes('https://go.dev/dl/?mode=json'), true, 'Skill 02 must include non-admin Go ZIP fallback');
+  assert.equal(skill02.includes('SHA256'), true, 'Skill 02 Go fallback must verify SHA256');
+  assert.equal(skill02.includes('"gopls"') && skill02.includes('"grep"'), true, 'Skill 02 Verification must check gopls and grep');
+
+  const skill04 = fs.readFileSync(path.join(skillsDir, '04-ai-harnesses-and-clis', 'SKILL.md'), 'utf8');
+  assert.equal(skill04.includes('$globals.go'), true, 'Skill 04 must install Go global tools (gopls)');
 });

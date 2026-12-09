@@ -53,6 +53,7 @@ test('all 7 manifest JSON files exist, parse cleanly, and include required ecosy
   assert.equal(globals.npm.some((p) => p.startsWith('omniroute')), true);
   assert.equal(globals.npm.some((p) => p.startsWith('9router')), true);
   assert.equal(globals.uvTools.includes('serena-agent'), true);
+  assert.equal(Array.isArray(globals.go) && globals.go.includes('golang.org/x/tools/gopls@latest'), true);
 
   const repos = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'manifests/git-repositories.json'), 'utf8'));
   const allRepoNames = repos.repositories.map((r) => r.name);
@@ -63,6 +64,10 @@ test('all 7 manifest JSON files exist, parse cleanly, and include required ecosy
 
   const junctions = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'manifests/path-and-junctions.json'), 'utf8'));
   assert.equal(junctions.junctions.length >= 3, true);
+  assert.equal(junctions.userPathEntries.includes('{{LOCALAPPDATA}}\\Programs\\Go\\bin'), true);
+  assert.equal(junctions.userPathEntries.includes('{{USER_HOME}}\\go\\bin'), true);
+  assert.equal(junctions.userPathEntries.includes('C:\\Program Files\\Git\\usr\\bin'), true);
+  assert.equal(junctions.userPathEntries[junctions.userPathEntries.length - 1], 'C:\\Program Files\\Git\\usr\\bin');
 
   const vaultSpec = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'manifests/vault-spec.json'), 'utf8'));
   assert.equal(vaultSpec.portableAssets.localProjects.length, 7);

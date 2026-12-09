@@ -15,7 +15,10 @@
     "{{LOCALAPPDATA}}\\Programs\\orca\\resources\\bin",
     "{{LOCALAPPDATA}}\\Microsoft\\WinGet\\Links",
     "{{DATA_ROOT}}\\tools\\codeql",
-    "{{USER_HOME}}\\.t3\\bin"
+    "{{USER_HOME}}\\.t3\\bin",
+    "{{LOCALAPPDATA}}\\Programs\\Go\\bin",
+    "{{USER_HOME}}\\go\\bin",
+    "C:\\Program Files\\Git\\usr\\bin"
   ],
   "environmentVariables": {
     "OLLAMA_MODELS": "{{DATA_ROOT}}\\ollama-models",
