@@ -98,7 +98,8 @@ description: Clone personal/gateway repositories, authenticate GitHub CLI, decry
        foreach ($gwMap in @(
            @("$unpackRoot\portable\gateways\opencode2api.exe", "$($prof.userHome)\.opencode2api\opencode2api.exe"),
            @("$unpackRoot\portable\gateways\claude2api.exe", "$($prof.dataRoot)\electron-project\claude2api\claude2api.exe"),
-           @("$unpackRoot\portable\gateways\zcode2api.exe", "$($prof.dataRoot)\electron-project\Zcode2Api\zcode2api.exe")
+           @("$unpackRoot\portable\gateways\zcode2api.exe", "$($prof.dataRoot)\electron-project\Zcode2Api\zcode2api.exe"),
+           @("$unpackRoot\portable\gateways\unified2api.exe", "$($prof.dataRoot)\electron-project\unified2api\unified2api.exe")
        )) {
            if (Test-Path $gwMap[0]) {
                New-Item -ItemType Directory -Path (Split-Path -Parent $gwMap[1]) -Force | Out-Null
@@ -122,10 +123,13 @@ description: Clone personal/gateway repositories, authenticate GitHub CLI, decry
            }
        }
 
-       # 5. Tạo đủ các NTFS Junctions (.antigravity_cockpit, .pg0)
+       # 5. Đảm bảo thư mục .cockpit_tools thật, junction .pg0, và gỡ legacy .antigravity_cockpit junction (gây lỗi ERROR_UNTRUSTED_MOUNT_POINT khi MSI update)
        New-Item -ItemType Directory -Path "$($prof.userHome)\.cockpit_tools", "$($prof.dataRoot)\Vitech\hindsight\pg0" -Force | Out-Null
-       if (-not (Test-Path "$($prof.userHome)\.antigravity_cockpit")) {
-           New-Item -ItemType Junction -Path "$($prof.userHome)\.antigravity_cockpit" -Target "$($prof.userHome)\.cockpit_tools" | Out-Null
+       $cockpitToolsItem = Get-Item -LiteralPath "$($prof.userHome)\.cockpit_tools" -Force -ErrorAction SilentlyContinue
+       $legacyCockpit = "$($prof.userHome)\.antigravity_cockpit"
+       $legacyCockpitItem = Get-Item -LiteralPath $legacyCockpit -Force -ErrorAction SilentlyContinue
+       if ($cockpitToolsItem -and (-not ($cockpitToolsItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) -and $legacyCockpitItem -and ($legacyCockpitItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+           [IO.Directory]::Delete($legacyCockpit, $false)
        }
        if (-not (Test-Path "$($prof.userHome)\.pg0")) {
            New-Item -ItemType Junction -Path "$($prof.userHome)\.pg0" -Target "$($prof.dataRoot)\Vitech\hindsight\pg0" | Out-Null
@@ -144,7 +148,10 @@ $dbChecks = @(
     "$($prof.userHome)\.cockpit_tools\antigravity_accounts.sqlite",
     "$($prof.userHome)\.cockpit_tools\codex_accounts.sqlite",
     "$($prof.roamingAppData)\9router\db\data.sqlite",
-    "$($prof.roamingAppData)\anca\database.sqlite"
+    "$($prof.roamingAppData)\anca\database.sqlite",
+    "$($prof.dataRoot)\electron-project\unified2api\data\claude\app.db",
+    "$($prof.dataRoot)\electron-project\unified2api\data\gemini\gemini.db",
+    "$($prof.dataRoot)\electron-project\unified2api\data\chatgpt\chatgpt.db"
 )
 foreach ($db in $dbChecks) {
     if (-not (Test-Path -LiteralPath $db)) { continue }

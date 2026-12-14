@@ -261,6 +261,36 @@
         "include": [".env", "proxy.txt", "data/accounts.db"]
       },
       {
+        "id": "unified2api-state",
+        "source": "{{DATA_ROOT}}\\electron-project\\unified2api",
+        "archiveRel": "dataroot/electron-project/unified2api",
+        "include": [
+          "data/config.json",
+          "data/bridge_tokens.json",
+          "data/cmdcode",
+          "data/freekit",
+          "data/opencode"
+        ],
+        "exclude": ["*.log", "*.tmp*", "*.bak*", "*-wal", "*-shm"],
+        "sqliteSlimBackups": [
+          {
+            "file": "data/claude/app.db",
+            "estimatedSlimMB": 1,
+            "pruneTables": ["api_logs"]
+          },
+          {
+            "file": "data/gemini/gemini.db",
+            "estimatedSlimMB": 1,
+            "pruneTables": ["requests"]
+          },
+          {
+            "file": "data/chatgpt/chatgpt.db",
+            "estimatedSlimMB": 1,
+            "pruneTables": []
+          }
+        ]
+      },
+      {
         "id": "ai-ecosystem-proposals",
         "source": "{{USER_HOME}}\\.ai-ecosystem\\proposals",
         "archiveRel": "home/.ai-ecosystem/proposals",
@@ -323,7 +353,8 @@
       { "source": "{{USER_HOME}}\\.local\\bin\\fcc-update.cmd", "archiveRel": "bin/fcc-update.cmd" },
       { "source": "{{USER_HOME}}\\.opencode2api\\opencode2api.exe", "archiveRel": "gateways/opencode2api.exe" },
       { "source": "{{DATA_ROOT}}\\electron-project\\claude2api\\claude2api.exe", "archiveRel": "gateways/claude2api.exe" },
-      { "source": "{{DATA_ROOT}}\\electron-project\\Zcode2Api\\zcode2api.exe", "archiveRel": "gateways/zcode2api.exe" }
+      { "source": "{{DATA_ROOT}}\\electron-project\\Zcode2Api\\zcode2api.exe", "archiveRel": "gateways/zcode2api.exe" },
+      { "source": "{{DATA_ROOT}}\\electron-project\\unified2api\\unified2api.exe", "archiveRel": "gateways/unified2api.exe" }
     ],
     "extraDirectories": [
       { "name": "hermes-plugins", "source": "{{DATA_ROOT}}\\hermes\\plugins", "archiveRel": "hermes/plugins" },

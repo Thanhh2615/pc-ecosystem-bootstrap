@@ -32,12 +32,6 @@
       "description": "Maps Hermes AppData home to DATA_ROOT\\hermes containing hermes-agent, plugins, desktop-plugins, and portable tools"
     },
     {
-      "name": "cockpit-antigravity-junction",
-      "link": "{{USER_HOME}}\\.antigravity_cockpit",
-      "target": "{{USER_HOME}}\\.cockpit_tools",
-      "description": "Compatibility NTFS junction linking .antigravity_cockpit to .cockpit_tools"
-    },
-    {
       "name": "hindsight-pg0-junction",
       "link": "{{USER_HOME}}\\.pg0",
       "target": "{{DATA_ROOT}}\\Vitech\\hindsight\\pg0",

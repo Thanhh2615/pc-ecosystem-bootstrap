@@ -40,6 +40,17 @@ function Test-PathPresent([string]$Label, [string]$TargetPath, [bool]$RequireRep
     return [ordered]@{ name = $Label; status = "WARN"; note = "Missing" }
 }
 
+function Test-NoLegacyCockpitJunction([string]$HomeDir) {
+    $legacyPath = "$HomeDir\.antigravity_cockpit"
+    $currentPath = "$HomeDir\.cockpit_tools"
+    $legacyItem = Get-Item -LiteralPath $legacyPath -Force -ErrorAction SilentlyContinue
+    $currentItem = Get-Item -LiteralPath $currentPath -Force -ErrorAction SilentlyContinue
+    if ($currentItem -and (-not ($currentItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) -and $legacyItem -and ($legacyItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        return [ordered]@{ name = "cockpit-legacy-junction-absent"; status = "WARN"; note = "Legacy .antigravity_cockpit NTFS junction breaks MSI updates under EnforceRedirectionTrust" }
+    }
+    return [ordered]@{ name = "cockpit-legacy-junction-absent"; status = "PASS" }
+}
+
 function Test-LocalPort([string]$ServiceName, [int]$Port) {
     $client = New-Object System.Net.Sockets.TcpClient
     try {
@@ -80,7 +91,7 @@ $l4 = @(
     (Test-PathPresent "hermes-SOUL.md" "$UserHome\.hermes\SOUL.md"),
     (Test-PathPresent "shared-agents-skills" "$UserHome\.agents\skills"),
     (Test-PathPresent "junction-hermes" "$LocalAppData\hermes" $true),
-    (Test-PathPresent "junction-cockpit" "$UserHome\.antigravity_cockpit" $true),
+    (Test-NoLegacyCockpitJunction $UserHome),
     (Test-PathPresent "junction-pg0" "$UserHome\.pg0" $true)
 )
 
@@ -100,6 +111,7 @@ $l6 = @(
     (Test-PathPresent "9router-state" "$AppDataRoaming\9router"),
     (Test-PathPresent "anca-state" "$AppDataRoaming\anca\database.sqlite"),
     (Test-PathPresent "fcc-state" "$UserHome\.fcc"),
+    (Test-PathPresent "unified2api-config" "$CleanDataRoot\electron-project\unified2api\data\config.json"),
     (Test-PathPresent "local-proj-utilix" "$CleanDataRoot\electron-project\utilix"),
     (Test-PathPresent "local-proj-metagraph" "$CleanDataRoot\electron-project\metagraph"),
     (Test-PathPresent "local-proj-anca-cockpit" "$CleanDataRoot\orca-custom-extensions\anca-cockpit")
@@ -109,6 +121,7 @@ $l7 = @(
     (Test-LocalPort "omniroute-local" 20130),
     (Test-LocalPort "9router" 20128),
     (Test-LocalPort "opencode2api-local" 8080),
+    (Test-LocalPort "unified2api-webui" 8081),
     (Test-LocalPort "zen-proxy" 8787),
     (Test-LocalPort "zcode2api-local" 3101),
     (Test-LocalPort "kiloproxy-local" 5380),

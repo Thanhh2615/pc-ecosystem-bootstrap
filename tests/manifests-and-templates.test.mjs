@@ -58,12 +58,16 @@ test('all 7 manifest JSON files exist, parse cleanly, and include required ecosy
   const repos = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'manifests/git-repositories.json'), 'utf8'));
   const allRepoNames = repos.repositories.map((r) => r.name);
   assert.equal(allRepoNames.includes('agent-skills'), true);
+  assert.equal(allRepoNames.includes('unified2api'), true);
   assert.equal(allRepoNames.includes('hermes-agent'), true);
   assert.equal(allRepoNames.includes('craft-anything'), true);
   assert.equal(allRepoNames.includes('rea'), true);
 
   const junctions = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'manifests/path-and-junctions.json'), 'utf8'));
-  assert.equal(junctions.junctions.length >= 3, true);
+  const junctionNames = junctions.junctions.map((j) => j.name);
+  assert.equal(junctionNames.includes('hermes-appdata-junction'), true);
+  assert.equal(junctionNames.includes('hindsight-pg0-junction'), true);
+  assert.equal(junctionNames.includes('cockpit-antigravity-junction'), false, 'cockpit-antigravity-junction must stay removed (breaks MSI updates under EnforceRedirectionTrust)');
   assert.equal(junctions.userPathEntries.includes('{{LOCALAPPDATA}}\\Programs\\Go\\bin'), true);
   assert.equal(junctions.userPathEntries.includes('{{USER_HOME}}\\go\\bin'), true);
   assert.equal(junctions.userPathEntries.includes('C:\\Program Files\\Git\\usr\\bin'), true);
@@ -134,7 +138,8 @@ test('all templates render cleanly for both physical D: drive and single-drive C
         'hindsight-local',
         'cockpit-port-sync',
         'pm2-services-updater',
-        'hanami-web-guardian'
+        'hanami-web-guardian',
+        'Unified2API'
       ]) {
         assert.equal(pm2Rendered.includes(procName), true, `Missing PM2 process in ecosystem template: ${procName}`);
       }

@@ -24,8 +24,16 @@ description: Render dynamic PM2 ecosystem configuration for 12 local AI gateways
    ```powershell
    $readyApps = (node scripts/filter-pm2-apps.mjs $pm2ConfigDest).Trim()
    if ($readyApps) {
-       & pm2 start $pm2ConfigDest --only $readyApps --update-env
-       & pm2 save
+       $appsList = @($readyApps -split ',' | Where-Object { $_ })
+       if ($appsList -contains 'Unified2API') {
+           # Unified2API replaces legacy standalone opencode2api-local / claude2api on ports 8080/8789
+           $appsList = @($appsList | Where-Object { $_ -notin @('opencode2api-local', 'claude2api') })
+       }
+       $selectedApps = $appsList -join ','
+       if ($selectedApps) {
+           & pm2 start $pm2ConfigDest --only $selectedApps --update-env
+           & pm2 save
+       }
    }
    ```
 
@@ -44,7 +52,7 @@ description: Render dynamic PM2 ecosystem configuration for 12 local AI gateways
 
 ## Verification
 
-Chạy `doctor-verify.ps1 -Json` để xác nhận toàn bộ 7 tầng trả báo cáo hợp lệ và kiểm tra trạng thái cổng của các gateway chính (`20130` OmniRoute, `20128` 9Router, `8080` OpenCode2API, `8787` Zen-Proxy):
+Chạy `doctor-verify.ps1 -Json` để xác nhận toàn bộ 7 tầng trả báo cáo hợp lệ và kiểm tra trạng thái cổng của các gateway chính (`20130` OmniRoute, `20128` 9Router, `8080` Gateway / `8081` Unified2API WebUI, `8787` Zen-Proxy):
 ```powershell
 $jsonOut = powershell -NoProfile -ExecutionPolicy Bypass -File scripts/doctor-verify.ps1 -ReadOnly -ProfilePath .local-state/machine-profile.json -Json
 $report = $jsonOut | ConvertFrom-Json

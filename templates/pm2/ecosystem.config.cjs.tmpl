@@ -142,6 +142,20 @@ module.exports = {
         NINEROUTER_KEY: process.env.NINEROUTER_KEY,
         ANTIGRAVITY_CSRF_TOKEN: process.env.ANTIGRAVITY_CSRF_TOKEN
       }
+    },
+    {
+      name: "Unified2API",
+      cwd: "{{DATA_ROOT_JSON}}\\electron-project\\unified2api",
+      script: "{{DATA_ROOT_JSON}}\\electron-project\\unified2api\\unified2api.exe",
+      args: ["-config", ".\\data\\config.json"],
+      interpreter: "none",
+      autorestart: true,
+      watch: false,
+      out_file: "{{DATA_ROOT_JSON}}\\electron-project\\unified2api\\logs\\pm2-out.log",
+      error_file: "{{DATA_ROOT_JSON}}\\electron-project\\unified2api\\logs\\pm2-err.log",
+      env: {
+        TZ: "UTC"
+      }
     }
   ]
 };

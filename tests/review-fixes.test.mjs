@@ -109,11 +109,20 @@ test('vault-spec.json and git-repositories.json cover claude2api/Zcode2Api DBs, 
   const secretIds = vaultSpec.secretsVault.items.map((i) => i.id);
   assert.equal(secretIds.includes('claude2api-state'), true, 'Missing claude2api-state in secretsVault');
   assert.equal(secretIds.includes('zcode2api-state'), true, 'Missing zcode2api-state in secretsVault');
+  assert.equal(secretIds.includes('unified2api-state'), true, 'Missing unified2api-state in secretsVault');
+  const u2aItem = vaultSpec.secretsVault.items.find((i) => i.id === 'unified2api-state');
+  const u2aSlims = (u2aItem?.sqliteSlimBackups || []).map((s) => s.file);
+  assert.equal(u2aSlims.includes('data/claude/app.db'), true, 'Missing unified2api claude/app.db slim backup');
+  assert.equal(u2aSlims.includes('data/gemini/gemini.db'), true, 'Missing unified2api gemini/gemini.db slim backup');
+  assert.equal(u2aSlims.includes('data/chatgpt/chatgpt.db'), true, 'Missing unified2api chatgpt/chatgpt.db slim backup');
+  const claudeSlim = (u2aItem?.sqliteSlimBackups || []).find((s) => s.file === 'data/claude/app.db');
+  assert.equal((claudeSlim?.pruneTables || []).includes('api_logs'), true, 'unified2api claude/app.db must prune api_logs');
 
   const binRels = vaultSpec.portableAssets.binaries.map((b) => b.archiveRel);
   const fccExes = binRels.filter((r) => /^bin\/fcc-.*\.exe$/.test(r));
   assert.equal(fccExes.length, 14, `Expected all 14 fcc-*.exe binaries, got ${fccExes.length}`);
   assert.equal(binRels.includes('bin/fcc-update.cmd'), true, 'Missing fcc-update.cmd');
+  assert.equal(binRels.includes('gateways/unified2api.exe'), true, 'Missing gateways/unified2api.exe');
 
   const extraDirs = (vaultSpec.portableAssets.extraDirectories || []).map((d) => d.name);
   assert.equal(extraDirs.includes('hermes-desktop-plugins'), true, 'Missing hermes-desktop-plugins in portableAssets');
@@ -153,8 +162,10 @@ test('doctor-verify.ps1 outputs strictly PASS/WARN/FAIL and all SKILL.md files p
 
   const skill07 = fs.readFileSync(path.join(skillsDir, '07-vault-and-local-projects', 'SKILL.md'), 'utf8');
   const copyClaudeIdx = skill07.indexOf('claude2api.exe');
+  const copyU2AIdx = skill07.indexOf('unified2api.exe');
   const finallyRemoveIdx = skill07.indexOf('Remove-Item -LiteralPath $unpackRoot');
   assert.ok(copyClaudeIdx > 0 && copyClaudeIdx < finallyRemoveIdx, 'claude2api.exe must be copied BEFORE $unpackRoot is deleted');
+  assert.ok(copyU2AIdx > 0 && copyU2AIdx < finallyRemoveIdx, 'unified2api.exe must be copied BEFORE $unpackRoot is deleted');
 
   const doctorPs1 = fs.readFileSync(doctorScript, 'utf8');
   assert.equal(/"go"\s*,\s*"gopls"/.test(doctorPs1), true, 'doctor-verify.ps1 Layer 1 must check go and gopls');
@@ -167,4 +178,58 @@ test('doctor-verify.ps1 outputs strictly PASS/WARN/FAIL and all SKILL.md files p
 
   const skill04 = fs.readFileSync(path.join(skillsDir, '04-ai-harnesses-and-clis', 'SKILL.md'), 'utf8');
   assert.equal(skill04.includes('$globals.go'), true, 'Skill 04 must install Go global tools (gopls)');
+
+  assert.equal(skill07.includes('[IO.Directory]::Delete($legacyCockpit, $false)'), true, 'Skill 07 must safely unlink legacy .antigravity_cockpit junction');
+  assert.equal(skill07.includes('New-Item -ItemType Junction -Path "$($prof.userHome)\\.antigravity_cockpit"'), false, 'Skill 07 must never create .antigravity_cockpit junction');
+  assert.equal(doctorPs1.includes('cockpit-legacy-junction-absent'), true, 'doctor-verify.ps1 must check cockpit-legacy-junction-absent');
+  const layer4Checks = report.layers.layer4?.checks || [];
+  const legacyCheck = layer4Checks.find((c) => c.name === 'cockpit-legacy-junction-absent');
+  assert.ok(
+    legacyCheck && ['PASS', 'WARN'].includes(legacyCheck.status),
+    `Expected cockpit-legacy-junction-absent PASS or WARN on host probe, got ${JSON.stringify(legacyCheck)}`
+  );
+});
+
+test('doctor-verify.ps1 warns when legacy .antigravity_cockpit junction points alongside real .cockpit_tools', () => {
+  const doctorScript = path.join(REPO_ROOT, 'scripts', 'doctor-verify.ps1');
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pceb-cockpit-junc-'));
+  try {
+    const fakeHome = path.join(tmpDir, 'UserHome');
+    const cockpitDir = path.join(fakeHome, '.cockpit_tools');
+    const legacyLink = path.join(fakeHome, '.antigravity_cockpit');
+    fs.mkdirSync(cockpitDir, { recursive: true });
+    fs.symlinkSync(cockpitDir, legacyLink, 'junction');
+    const profilePath = path.join(tmpDir, 'profile.json');
+    fs.writeFileSync(
+      profilePath,
+      JSON.stringify({
+        userHome: fakeHome,
+        localAppData: path.join(fakeHome, 'AppData', 'Local'),
+        roamingAppData: path.join(fakeHome, 'AppData', 'Roaming'),
+        dataRoot: tmpDir
+      }),
+      'utf8'
+    );
+
+    const warnJson = execFileSync(
+      'powershell',
+      ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', doctorScript, '-ProfilePath', profilePath, '-ReadOnly', '-Json'],
+      { encoding: 'utf8', timeout: 60000 }
+    );
+    const warnReport = JSON.parse(warnJson);
+    const warnEntry = (warnReport.layers.layer4?.checks || []).find((c) => c.name === 'cockpit-legacy-junction-absent');
+    assert.ok(warnEntry && warnEntry.status === 'WARN', `Expected WARN with legacy junction, got ${JSON.stringify(warnEntry)}`);
+
+    fs.rmSync(legacyLink, { recursive: false });
+    const passJson = execFileSync(
+      'powershell',
+      ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', doctorScript, '-ProfilePath', profilePath, '-ReadOnly', '-Json'],
+      { encoding: 'utf8', timeout: 60000 }
+    );
+    const passReport = JSON.parse(passJson);
+    const passEntry = (passReport.layers.layer4?.checks || []).find((c) => c.name === 'cockpit-legacy-junction-absent');
+    assert.ok(passEntry && passEntry.status === 'PASS', `Expected PASS after junction removal, got ${JSON.stringify(passEntry)}`);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });
